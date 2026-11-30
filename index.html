@@ -215,6 +215,23 @@ body.sheet-open #sheet{transform:none}
 #toast{position:fixed;left:50%;bottom:calc(156px + env(safe-area-inset-bottom));z-index:50;transform:translateX(-50%);max-width:90vw;padding:10px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 .setup{padding:20px 4px}
+.welcome{display:flex;flex-direction:column;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 0 24px}
+.wl-hero{position:relative;overflow:hidden;padding:28px 22px 24px;border-radius:28px;background:var(--acc-grad);color:#fff}
+.wl-blob{position:absolute;border-radius:50%;background:rgba(255,255,255,.14)}
+.wl-blob.b1{width:260px;height:260px;right:-90px;top:-110px}.wl-blob.b2{width:180px;height:180px;left:-70px;bottom:-90px}
+.wl-icon{position:relative;width:72px;height:72px;border-radius:20px;box-shadow:0 12px 26px -12px rgba(80,0,30,.6)}
+.wl-hero h1{position:relative;margin:16px 0 0;font-size:52px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.wl-tag{position:relative;margin:8px 0 0;font-size:18px;font-weight:700}
+.wl-feats{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.wl-feats span{padding:6px 11px;border-radius:16px;background:rgba(255,255,255,.2);font-size:13px;font-weight:800}
+.wl-card{padding:18px 16px;border-radius:22px;background:var(--card)}
+.wl-card h2{margin:0 0 12px;font-size:19px;font-weight:900}
+.wl-steps{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:10px}
+.wl-steps li{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600}
+.wl-steps b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc-soft);color:var(--acc-t);display:grid;place-items:center;font-weight:900}
+.wl-code p{margin:0 0 10px;color:var(--hint);font-size:14px}
+.wl-foot{margin:4px 0 0;text-align:center;font-size:12px;color:var(--hint)}
+.welcome .quick{margin-top:0}
 .setup p{color:var(--hint)}
 .code{font-size:20px;font-weight:800;letter-spacing:.04em;padding:14px;border-radius:12px;background:var(--card);text-align:center;overflow-wrap:anywhere;user-select:all}
 .who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -359,7 +376,12 @@ const EN = {
   'Покупки': 'Shopping', 'Справи': 'Chores', 'Вішлисти': 'Wishlists', 'Ми': 'Us', 'Кіно': 'Movies', 'Заклади': 'Places',
   'Подорожі': 'Trips', 'Враження': 'Experiences', 'Побут': 'Home', 'Плани': 'Plans', 'Наше': 'Nashe',
   'Продукти': 'Groceries', 'Для дому': 'Household', '🥦 Продукти': '🥦 Groceries', '🧴 Для дому': '🧴 Household',
-  'Оновити': 'Refresh', 'Постери й дані фільмів: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.': 'Movie posters and data: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.', 'Розгортаю коротке посилання…': 'Expanding the short link…', '⚙️ Налаштування пари': '⚙️ Couple settings', 'Налаштування пари': 'Couple settings', 'Налаштуймо вашу пару': 'Let’s set up your couple',
+  'Оновити': 'Refresh', 'Маленький застосунок для вас двох': 'A little app for the two of you', 'Як почати': 'How to start',
+  'Один із вас створює код пари': 'One of you creates a couple code', 'Надсилає його своїй половинці': 'Sends it to their partner',
+  'Вона вводить той самий код — і у вас спільні списки': 'They enter the same code, and your lists are shared', '✨ Ми тут уперше — створити код': '✨ We’re new here — create a code',
+  'У мене вже є код': 'I already have a code', 'Ваші дані бачите лише ви двоє — за кодом пари.': 'Only the two of you see your data, via your couple code.',
+  'Ваш код пари. Скопіюй і надішли своїй половинці, а потім натисни «Продовжити».': 'Your couple code. Copy it, send it to your partner, then tap “Continue”.', 'Код пари': 'Couple code',
+  'Важливі дати': 'Important dates', 'Постери й дані фільмів: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.': 'Movie posters and data: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.', 'Розгортаю коротке посилання…': 'Expanding the short link…', '⚙️ Налаштування пари': '⚙️ Couple settings', 'Налаштування пари': 'Couple settings', 'Налаштуймо вашу пару': 'Let’s set up your couple',
   'Імена й дати бачите ви обоє; змінити їх можна будь-коли на вкладці «Ми». Якщо твоя половинка вже це заповнює, зачекай хвилинку й натисни ↻ угорі.': 'You both see these names and dates; change them any time on the Us tab. If your partner is already filling this in, wait a minute and tap ↻ at the top.',
   'Твоє ім’я': 'Your name', 'Ім’я твоєї половинки': 'Your partner’s name', 'Ім’я 1': 'Name 1', 'Ім’я 2': 'Name 2',
   'Коли ви разом (початок стосунків)': 'Together since', 'Дата весілля (якщо є)': 'Wedding date (if any)', '💌 Записка': '💌 A note', 'Записка': 'A note', '✏️ Змінити набір статусів': '✏️ Edit the status set', 'Статуси для нас двох': 'Statuses for the two of us',
@@ -1259,17 +1281,35 @@ function coupleScreen(){
     <p>Імена й дати бачите ви обоє; змінити їх можна будь-коли на вкладці «Ми». Якщо твоя половинка вже це заповнює, зачекай хвилинку й натисни ↻ угорі.</p>${coupleForm('first')}</div>`;
 }
 function setupScreen(){
-  $('#nav').style.display = 'none'; $('#fab').style.display = 'none'; $('#title').textContent = '💞 Наше';
-  $('#main').innerHTML = `<div class="setup"><p>Спільний код — це ключ до ваших спільних списків. Один з вас створює код і надсилає другому, другий вводить той самий код.</p>
-    <div class="field"><label for="code-in">Маєте код? Введіть його</label><input id="code-in" class="search" placeholder="xxxxx-xxxxx-xxxxx-xxxxx" autocomplete="off"></div>
-    <button class="btn wide" data-act="code-join">Увійти</button>
-    <p style="text-align:center">або</p>
-    <button class="btn ghost wide" data-act="code-new">Створити новий код</button><div id="newcode"></div></div>`;
+  $('#nav').style.display = 'none'; $('#fab').style.display = 'none'; document.querySelector('header').style.display = 'none'; $('#demo').innerHTML = '';
+  applyAccent(PAGES.us);
+  const ic = (document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '';
+  const feats = [['💌', 'Записки'], ['🗓️', 'Важливі дати'], ['🛒', 'Покупки'], ['🧹', 'Справи'], ['🎁', 'Вішлисти'], ['🎬', 'Кіно'], ['✈️', 'Плани']];
+  $('#main').innerHTML = `<div class="welcome">
+    <section class="wl-hero">
+      <div class="wl-blob b1"></div><div class="wl-blob b2"></div>
+      ${ic ? `<img class="wl-icon" src="${ic}" alt="">` : ''}
+      <h1>Наше</h1>
+      <p class="wl-tag">Маленький застосунок для вас двох</p>
+      <div class="wl-feats">${feats.map(([e, t]) => `<span>${e} ${t}</span>`).join('')}</div>
+    </section>
+    <section class="wl-card">
+      <h2>Як почати</h2>
+      <ol class="wl-steps"><li><b>1</b><span>Один із вас створює код пари</span></li><li><b>2</b><span>Надсилає його своїй половинці</span></li><li><b>3</b><span>Вона вводить той самий код — і у вас спільні списки</span></li></ol>
+      <button class="btn wide wl-main" data-act="code-new">✨ Ми тут уперше — створити код</button>
+      <div id="newcode"></div>
+    </section>
+    <section class="wl-card">
+      <h2>У мене вже є код</h2>
+      <div class="quick"><input id="code-in" class="search" placeholder="xxxxx-xxxxx-xxxxx-xxxxx" autocomplete="off" aria-label="Код пари"><button class="btn" data-act="code-join">Увійти</button></div>
+    </section>
+    <p class="wl-foot">Ваші дані бачите лише ви двоє — за кодом пари.</p>
+  </div>`;
 }
 function setHousehold(code){
   household = code; ls.set('nashe-household', code);
   try { inTG && tg.CloudStorage && tg.CloudStorage.setItem('household', code); } catch (e) {}
-  $('#nav').style.display = ''; load().then(() => { if (meIdx === null && coupleCfg()) askWho(); });
+  $('#nav').style.display = ''; document.querySelector('header').style.display = ''; load().then(() => { if (meIdx === null && coupleCfg()) askWho(); });
 }
 
 /* ---------- actions ---------- */
@@ -1355,7 +1395,7 @@ const A = {
   },
   iam(el){ setMe(Number(el.dataset.k)); closeSheet(); render(); syncPerson(); showNotes(); },
   as(el){ setMe(Number(el.dataset.k)); render(); showNotes(); },
-  'code-new'(){ const c = newCode(); $('#newcode').innerHTML = `<p>Ваш код. Скопіюй і надішли другій людині, а потім натисни «Продовжити».</p><div class="code">${c}</div><div class="actions"><button class="btn ghost" data-act="code-copy" data-c="${c}">Скопіювати</button><button class="btn" data-act="code-use" data-c="${c}">Продовжити</button></div>`; },
+  'code-new'(){ const c = newCode(); $('#newcode').innerHTML = `<div class="wl-code"><p>Ваш код пари. Скопіюй і надішли своїй половинці, а потім натисни «Продовжити».</p><div class="code">${c}</div><div class="actions"><button class="btn ghost" data-act="code-copy" data-c="${c}">Скопіювати</button><button class="btn" data-act="code-use" data-c="${c}">Продовжити</button></div></div>`; const b0 = document.querySelector('.wl-main'); if (b0) b0.style.display = 'none'; },
   async 'code-copy'(el){ try { await navigator.clipboard.writeText(el.dataset.c); toast('Скопійовано'); } catch (err) { toast('Виділи код і скопіюй вручну'); } },
   'code-use'(el){ setHousehold(el.dataset.c); },
   'code-join'(){ const c = $('#code-in').value.trim().toLowerCase(); if (c.replace(/-/g, '').length < 16) { toast('Код закороткий — перевір його'); return; } setHousehold(c); },
