@@ -137,6 +137,7 @@ body.sheet-open #sheet{transform:none}
 .mrow .me{width:56px;text-align:center;font-size:22px;padding:0}
 .mrow .ml{flex:1}
 .mrow .mdel{width:40px;height:40px;border-radius:50%;color:var(--hint);font-size:16px}
+.tmdb{margin:14px 8px 0;text-align:center;font-size:11px;color:var(--hint)}
 .langsw{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px;font-size:18px}
 .langsw button{height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--sep);background:var(--card);font-size:13px;font-weight:800;color:var(--hint)}
 .langsw button.on{border-color:var(--acc);color:var(--acc-t);background:var(--acc-soft)}
@@ -242,6 +243,7 @@ body.sheet-open #sheet{transform:none}
 /* ===================== НАЛАШТУВАННЯ / CONFIG ===================== */
 const CONFIG = {
   SUPABASE_URL: 'https://qujwakqopxwddkvcdeqx.supabase.co',        // e.g. 'https://abcdefgh.supabase.co'
+  TMDB_KEY: '3eb939c15d4084accbb122585ae00ec4',            // TMDB API key (v3) — posters for movies
   SUPABASE_ANON_KEY: 'sb_publishable_et9zJaS3KTS7yaqsU8t9jQ_XXbYMV_l',   // the "anon public" / publishable API key
   // Defaults, used only to prefill «Налаштування пари» for an existing household:
   NAMES: ['Аня', 'Єгор'],
@@ -357,7 +359,7 @@ const EN = {
   'Покупки': 'Shopping', 'Справи': 'Chores', 'Вішлисти': 'Wishlists', 'Ми': 'Us', 'Кіно': 'Movies', 'Заклади': 'Places',
   'Подорожі': 'Trips', 'Враження': 'Experiences', 'Побут': 'Home', 'Плани': 'Plans', 'Наше': 'Nashe',
   'Продукти': 'Groceries', 'Для дому': 'Household', '🥦 Продукти': '🥦 Groceries', '🧴 Для дому': '🧴 Household',
-  'Оновити': 'Refresh', 'Розгортаю коротке посилання…': 'Expanding the short link…', '⚙️ Налаштування пари': '⚙️ Couple settings', 'Налаштування пари': 'Couple settings', 'Налаштуймо вашу пару': 'Let’s set up your couple',
+  'Оновити': 'Refresh', 'Постери й дані фільмів: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.': 'Movie posters and data: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.', 'Розгортаю коротке посилання…': 'Expanding the short link…', '⚙️ Налаштування пари': '⚙️ Couple settings', 'Налаштування пари': 'Couple settings', 'Налаштуймо вашу пару': 'Let’s set up your couple',
   'Імена й дати бачите ви обоє; змінити їх можна будь-коли на вкладці «Ми». Якщо твоя половинка вже це заповнює, зачекай хвилинку й натисни ↻ угорі.': 'You both see these names and dates; change them any time on the Us tab. If your partner is already filling this in, wait a minute and tap ↻ at the top.',
   'Твоє ім’я': 'Your name', 'Ім’я твоєї половинки': 'Your partner’s name', 'Ім’я 1': 'Name 1', 'Ім’я 2': 'Name 2',
   'Коли ви разом (початок стосунків)': 'Together since', 'Дата весілля (якщо є)': 'Wedding date (if any)', '💌 Записка': '💌 A note', 'Записка': 'A note', '✏️ Змінити набір статусів': '✏️ Edit the status set', 'Статуси для нас двох': 'Statuses for the two of us',
@@ -762,6 +764,7 @@ const VIEWS = {
         ${notes.length ? `<div class="sechead"><span>Записки</span></div><div class="stickers">${notes.map(n => `<div class="stk c-${esc(n.data.color || 'yellow')}">${U(n.title)}<small>— ${esc(NM(n.data.from))} · ${esc(ago(n.created_at))}</small></div>`).join('')}</div>` : ''}
         ${homeStatus === 'missing' || homeStatus === 'unknown' ? '<button class="btn ghost wide homebtn" data-act="home">📱 Додати «Наше» на головний екран</button>' : ''}
         <button class="btn ghost wide homebtn" data-act="couple-edit">⚙️ Налаштування пари</button>
+        ${CONFIG.TMDB_KEY ? '<p class="tmdb">Постери й дані фільмів: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>' : ''}
         <div class="langsw"><span>🌐</span><button class="${LANG === 'uk' ? 'on' : ''}" data-act="lang" data-l="uk">Українська</button><button class="${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</button></div>
         <div style="height:24px"></div>`;
     },
@@ -995,7 +998,7 @@ function hook(type, el){
         document.querySelectorAll('[data-fm="genres"]').forEach(b2 => b2.classList.toggle('on', form.vals.genres.includes(b2.dataset.val)));
         hint.textContent = L('✓ Знайшли: ', '✓ Found: ') + title.value + (y && y.value ? ' (' + y.value + ')' : '') + (form.vals.genres.length ? '' : L('. Обери жанри нижче.', '. Pick genres below.'));
       };
-      const job = Promise.all([imdbSuggest(id).then(apply), imdbWikidata(id).then(apply), imdbOg(id).then(apply)]);
+      const job = Promise.all([imdbTmdb(id).then(apply), imdbSuggest(id).then(apply), imdbWikidata(id).then(apply), imdbOg(id).then(apply)]);
       form.pending = job;
       await job;
       if (!form) return; form.pending = null;
@@ -1015,6 +1018,21 @@ async function imdbSuggest(id){
     if (!d) return null;
     return {title: d.l, year: d.y ? String(d.y) : '', series: /series/i.test((d.q || '') + (d.qid || '')),
       poster: d.i && d.i.imageUrl ? d.i.imageUrl.replace(/\._V1_.*\.jpg$/, '._V1_UX200_.jpg') : ''};
+  } catch (e) { return null; }
+}
+const TMDB_GENRES = {28: ['Бойовик'], 12: ['Пригоди'], 35: ['Комедія'], 80: ['Детектив'], 99: ['Документальний'], 18: ['Драма'], 10751: ['Сімейний'],
+  14: ['Фентезі'], 36: ['Історичний'], 27: ['Жахи'], 10402: ['Мюзикл'], 9648: ['Детектив'], 10749: ['Мелодрама'], 878: ['Фантастика'], 53: ['Трилер'],
+  10752: ['Історичний'], 10759: ['Бойовик', 'Пригоди'], 10765: ['Фантастика', 'Фентезі'], 10768: ['Історичний'], 10762: ['Сімейний']};
+async function imdbTmdb(id){
+  if (!CONFIG.TMDB_KEY) return null;
+  try {
+    const r = await withTimeout(fetch('https://api.themoviedb.org/3/find/' + id + '?external_source=imdb_id&language=en-US&api_key=' + encodeURIComponent(CONFIG.TMDB_KEY)), 8000);
+    if (!r || !r.ok) return null;
+    const j = await r.json(), mv = (j.movie_results || [])[0], tv = (j.tv_results || [])[0], x = mv || tv;
+    if (!x) return null;
+    const ids = x.genre_ids || [];
+    return {title: x.title || x.name || '', year: (x.release_date || x.first_air_date || '').slice(0, 4), series: !mv && !!tv, animation: ids.includes(16),
+      genres: [...new Set(ids.flatMap(g => TMDB_GENRES[g] || []))], poster: x.poster_path ? 'https://image.tmdb.org/t/p/w342' + x.poster_path : ''};
   } catch (e) { return null; }
 }
 async function imdbWikidata(id){
