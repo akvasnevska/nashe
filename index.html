@@ -130,6 +130,16 @@ body.sheet-open #sheet{transform:none}
 .result .ctitle{font-size:24px}
 .result .links{justify-content:center}
 /* us */
+.medit{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.mrow{display:flex;gap:8px;align-items:center}
+.mrow input{height:44px;border:1px solid var(--sep);border-radius:12px;background:var(--card);font-size:16px;outline:none;padding:0 10px}
+.mrow input:focus{border-color:var(--acc)}
+.mrow .me{width:56px;text-align:center;font-size:22px;padding:0}
+.mrow .ml{flex:1}
+.mrow .mdel{width:40px;height:40px;border-radius:50%;color:var(--hint);font-size:16px}
+.langsw{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px;font-size:18px}
+.langsw button{height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--sep);background:var(--card);font-size:13px;font-weight:800;color:var(--hint)}
+.langsw button.on{border-color:var(--acc);color:var(--acc-t);background:var(--acc-soft)}
 .homebtn{margin-top:14px;color:var(--acc-t)}
 .write{margin:10px 0 2px;background:var(--acc-soft);color:var(--acc-t)}
 .duo-people{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);align-items:start;gap:4px}
@@ -233,9 +243,8 @@ body.sheet-open #sheet{transform:none}
 const CONFIG = {
   SUPABASE_URL: 'https://qujwakqopxwddkvcdeqx.supabase.co',        // e.g. 'https://abcdefgh.supabase.co'
   SUPABASE_ANON_KEY: 'sb_publishable_et9zJaS3KTS7yaqsU8t9jQ_XXbYMV_l',   // the "anon public" / publishable API key
+  // Defaults, used only to prefill «Налаштування пари» for an existing household:
   NAMES: ['Аня', 'Єгор'],
-  NAMES_TO: ['Ані', 'Єгору'],     // «Написати …»
-  NAMES_FROM: ['Ані', 'Єгора'],   // «від …»
   TOGETHER_SINCE: '2020-08-14',
   WEDDING: '2026-06-20',
 };
@@ -281,6 +290,7 @@ const TRIP_TYPES = [['city','Місто','🏙️'],['sea','Море','🏖️']
 const EXP_TYPES = [['active','Активне','🧗'],['event','Події й концерти','🎟️'],['learn','Навчитися','🎨'],['relax','Відпочинок','🧖'],['other','Інше','🎈']];
 const DREAM_STATUS = [['dream','Мрія'],['plan','Плануємо']];
 const SHOP_LISTS = [['grocery','🥦 Продукти'],['home','🧴 Для дому']];
+const moodSet = () => { const c = typeof items !== 'undefined' && items.find(i => i.section === 'cfg' && i.title === 'moods'); return c && Array.isArray(c.data.list) && c.data.list.length ? c.data.list : MOOD_SET; };
 const MOOD_SET = [['🥟','Пельменю'],['🥰','Скучаю'],['🤗','На ручки'],['🎉','Чудово'],['😴','Втомивсь'],['💼','Роблю'],['🍕','Хочу їсти'],['🤒','Хворію'],['😔','Сумно'],['😤','Не чіпати'],['🧘','Чіллю'],['✍️','Пишу']];
 const NOTE_COLORS = ['yellow', 'pink', 'mint', 'blue'];
 const CHORE_EMOJI = ['🧹','🪴','🛏️','🧺','🍽️','🚿','🗑️','🧽','🐾','🚗','💊','🧊','🪟','📦'];
@@ -290,13 +300,15 @@ const ico = (arr, v) => (arr.find(x => x[0] === v) || [])[2] || '';
 
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
+const U = x => '<span data-u>' + esc(x) + '</span>';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
 const domain = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'посилання'; } };
 const norm = s => String(s || '').toLowerCase();
-const plural = (n, f) => { const a = Math.abs(n) % 10, b = Math.abs(n) % 100; return f[a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? 1 : 2]; };
+const EN_UNIT = {'день': 'day', 'рік': 'year', 'місяць': 'month'};
+const plural = (n, f) => { if (LANG === 'en') { const u = EN_UNIT[f[0]] || f[0]; return Math.abs(n) === 1 ? u : u + 's'; } const a = Math.abs(n) % 10, b = Math.abs(n) % 100; return f[a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? 1 : 2]; };
 const DAYS = ['день', 'дні', 'днів'];
-const nd = n => n.toLocaleString('uk-UA') + ' ' + plural(n, DAYS);
+const nd = n => n.toLocaleString(LOC()) + ' ' + plural(n, DAYS);
 const ls = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} },
@@ -324,21 +336,141 @@ const todayStr = () => dstr(new Date());
 const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const today0 = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
 const dayDiff = s => Math.round((today0() - parseD(s)) / 864e5);
-const daysAgo = s => { const k = dayDiff(s); return k <= 0 ? 'сьогодні' : k === 1 ? 'вчора' : nd(k) + ' тому'; };
-const fmtDate = d => d.toLocaleDateString('uk-UA', {day: 'numeric', month: 'long', year: 'numeric'});
+const daysAgo = s => { const k = dayDiff(s); return k <= 0 ? L('сьогодні', 'today') : k === 1 ? L('вчора', 'yesterday') : nd(k) + L(' тому', ' ago'); };
+const LOC = () => LANG === 'en' ? 'en-GB' : 'uk-UA';
+const fmtDate = d => d.toLocaleDateString(LOC(), {day: 'numeric', month: 'long', year: 'numeric'});
 function fmtWhen(iso){
   const d = new Date(iso), k = Math.round((today0() - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
   const t = pad(d.getHours()) + ':' + pad(d.getMinutes());
-  return (k === 0 ? 'сьогодні' : k === 1 ? 'вчора' : d.toLocaleDateString('uk-UA', {day: 'numeric', month: 'long'})) + ' о ' + t;
+  return (k === 0 ? L('сьогодні', 'today') : k === 1 ? L('вчора', 'yesterday') : d.toLocaleDateString(LOC(), {day: 'numeric', month: 'long'})) + L(' о ', ' at ') + t;
 }
 function ago(iso){
   if (!iso) return '';
   const s = (Date.now() - new Date(iso)) / 1000;
-  if (s < 90) return 'щойно';
-  if (s < 3600) return Math.round(s / 60) + ' хв тому';
-  if (s < 86400) return Math.round(s / 3600) + ' год тому';
-  return nd(Math.round(s / 86400)) + ' тому';
+  if (s < 90) return L('щойно', 'just now');
+  if (s < 3600) return Math.round(s / 60) + L(' хв тому', ' min ago');
+  if (s < 86400) return Math.round(s / 3600) + L(' год тому', ' h ago');
+  return nd(Math.round(s / 86400)) + L(' тому', ' ago');
 }
+const EN = {
+  // pages, tabs, nav
+  'Покупки': 'Shopping', 'Справи': 'Chores', 'Вішлисти': 'Wishlists', 'Ми': 'Us', 'Кіно': 'Movies', 'Заклади': 'Places',
+  'Подорожі': 'Trips', 'Враження': 'Experiences', 'Побут': 'Home', 'Плани': 'Plans', 'Наше': 'Nashe',
+  'Продукти': 'Groceries', 'Для дому': 'Household', '🥦 Продукти': '🥦 Groceries', '🧴 Для дому': '🧴 Household',
+  'Оновити': 'Refresh', '⚙️ Налаштування пари': '⚙️ Couple settings', 'Налаштування пари': 'Couple settings', 'Налаштуймо вашу пару': 'Let’s set up your couple',
+  'Імена й дати бачите ви обоє; змінити їх можна будь-коли на вкладці «Ми». Якщо твоя половинка вже це заповнює, зачекай хвилинку й натисни ↻ угорі.': 'You both see these names and dates; change them any time on the Us tab. If your partner is already filling this in, wait a minute and tap ↻ at the top.',
+  'Твоє ім’я': 'Your name', 'Ім’я твоєї половинки': 'Your partner’s name', 'Ім’я 1': 'Name 1', 'Ім’я 2': 'Name 2',
+  'Коли ви разом (початок стосунків)': 'Together since', 'Дата весілля (якщо є)': 'Wedding date (if any)', '💌 Записка': '💌 A note', 'Записка': 'A note', '✏️ Змінити набір статусів': '✏️ Edit the status set', 'Статуси для нас двох': 'Statuses for the two of us',
+  'Цей набір бачите ви обоє. Емодзі можна взяти з клавіатури.': 'You both see this set. Pick emoji from your keyboard.', '+ Додати статус': '+ Add status',
+  'Як було': 'Reset', 'Підпис': 'Label', 'Емодзі': 'Emoji', 'Прибрати': 'Remove',
+  'Що хочеться (підтягнеться з посилання)': 'What I’d love (pulled from the link)', 'Посилання на товар — просто встав, решта підтягнеться': 'Product link — just paste it, the rest fills in', 'Демо · дивишся як': 'Demo · viewing as', 'Додати': 'Add', 'Зберегти': 'Save', 'Видалити': 'Delete', 'Редагувати': 'Edit', 'Скопіювати': 'Copy',
+  'Точно видалити?': 'Delete for sure?', 'Точно? Натисни ще раз': 'Sure? Tap again', 'Прибрати куплене': 'Clear bought items',
+  // us
+  'Залишити записку': 'Leave a note', '💌 Залишити записку': '💌 Leave a note', 'Важливі дати': 'Important dates', '+ Додати дату': '+ Add date',
+  'Найближчі': 'Coming up', 'Записки': 'Notes', 'Поки нічого найближчим часом': 'Nothing coming up yet',
+  'Як настрій?': 'How are you?', 'Ще без настрою': 'No mood yet', 'Мій настрій': 'My mood', 'Статус (необов’язково)': 'Status (optional)',
+  'Напр.: Буду вдома о 19:00': 'E.g.: Home by 7 pm', 'Надіслати': 'Send', 'Комплімент, подяка, «люблю» 💛': 'A compliment, a thank-you, an “I love you” 💛',
+  'Дякую': 'Thank you', '🥰 Дякую': '🥰 Thank you', '+ Додати дату на цей день': '+ Add a date on this day',
+  'Попередній місяць': 'Previous month', 'Наступний місяць': 'Next month',
+  '📱 Додати «Наше» на головний екран': '📱 Add Nashe to home screen',
+  'Хто ти?': 'Who are you?', 'Це потрібно, щоб показувати твій настрій і записки саме тобі. Питаю один раз.': 'This lets the app show your mood and notes to the right person. Asked only once.',
+  // moods
+  'Пельменю': 'Dumpling mode', 'Скучаю': 'Missing you', 'На ручки': 'Need a hug', 'Чудово': 'Great', 'Втомивсь': 'Tired',
+  'Роблю': 'Working', 'Хочу їсти': 'Hungry', 'Хворію': 'Sick', 'Сумно': 'Sad', 'Не чіпати': 'Do not disturb', 'Чіллю': 'Chilling', 'Пишу': 'Writing',
+  // shop
+  'Що купити? Можна через кому або посилання': 'What to buy? Separate with commas, or paste a link', 'Оновлено': 'Updated', 'Ще не оновлювали': 'Not updated yet',
+  'Список порожній. Напиши, що треба купити, і натисни «Додати».': 'The list is empty. Type what you need and tap “Add”.',
+  'Куплено': 'Bought', 'Редагувати покупку': 'Edit item',
+  // chores
+  '✓ Зроблено': '✓ Done', 'Зроблено': 'Done',
+  'Додайте справи, які треба робити регулярно: полити вазони, змінити постіль… Натисни +': 'Add things you do regularly: water the plants, change the sheets… Tap +',
+  // wish
+  'Вішлист порожній. Додай бажання кнопкою +': 'The wishlist is empty. Add a wish with +',
+  // movies
+  'Рандомний вибір': 'Random pick', 'Коли немає сил вирішувати': 'For when you can’t decide', 'Пошук за назвою…': 'Search by title…',
+  'Хочемо подивитись': 'Want to watch', 'Переглянуті': 'Watched', 'Переглянуто': 'Watched',
+  'Нічого не знайшлося з такими фільтрами.': 'Nothing matches these filters.', 'Ще нічого не переглянули.': 'Nothing watched yet.', 'Додай перший фільм кнопкою +': 'Add your first movie with +',
+  'Фільм': 'Movie', 'Серіал': 'Series', 'Анімація': 'Animation',
+  'Комедія': 'Comedy', 'Драма': 'Drama', 'Мелодрама': 'Romance', 'Трилер': 'Thriller', 'Детектив': 'Mystery', 'Жахи': 'Horror', 'Фантастика': 'Sci-fi',
+  'Фентезі': 'Fantasy', 'Пригоди': 'Adventure', 'Бойовик': 'Action', 'Документальний': 'Documentary', 'Сімейний': 'Family', 'Історичний': 'Historical', 'Мюзикл': 'Musical',
+  // picker
+  'Що подивимось?': 'What shall we watch?', 'Куди підемо?': 'Where shall we go?', 'Повністю випадково': 'Totally random', 'Без жодних питань': 'No questions asked',
+  'Що хочеш зараз?': 'What are you in the mood for?', 'Який настрій?': 'What’s the vibe?', 'Будь-що': 'Anything', 'Без різниці': 'Don’t mind',
+  'Посміятися': 'Laugh', 'Розчулитися': 'Feel all the feels', 'Полоскотати нерви': 'Get thrilled', 'Щось епічне': 'Something epic', 'Дізнатися нове': 'Learn something',
+  'Куди тягне?': 'What do you fancy?', 'Будь-куди': 'Anywhere', '🔁 Інший': '🔁 Another', 'Інший': 'Another', 'Почати спочатку': 'Start over',
+  'Переглянули ✓': 'Watched ✓', 'Були тут ✓': 'Been there ✓', 'Під цей настрій нічого немає, тож ось випадковий варіант:': 'Nothing fits that mood, so here’s a random pick:',
+  'Спершу додайте кілька варіантів — тоді буде з чого вибирати.': 'Add a few options first, then there’ll be something to pick from.',
+  'Обери настрій або повний рандом': 'Pick a mood or go fully random',
+  // places
+  'Пошук місць…': 'Search places…', 'Хочемо піти': 'Want to go', 'Вже були': 'Been there', '👍 Ще раз': '👍 Again', '👎 Не наше': '👎 Not for us',
+  'Нічого не знайшлося.': 'Nothing found.', 'Тут будуть місця, де ви вже побували.': 'Places you’ve been to will show up here.', 'Додай місце з Google Maps кнопкою +': 'Add a place from Google Maps with +',
+  'Кафе і ресторани': 'Cafés & restaurants', 'Бари': 'Bars', 'Природа і парки': 'Nature & parks', 'Культура': 'Culture', 'Розваги': 'Fun', 'Інше': 'Other',
+  'Сподобалось — пропонувати ще': 'Loved it — suggest again', 'Не наше — більше не пропонувати': 'Not for us — don’t suggest', 'Оцінити пізніше': 'Rate later', 'Карта': 'Map',
+  // plans
+  'Усі': 'All', 'Мрія': 'Dream', 'Плануємо': 'Planning', 'Місто': 'City', 'Море': 'Sea', 'Гори': 'Mountains', 'Природа': 'Nature',
+  'Активне': 'Active', 'Події й концерти': 'Events & gigs', 'Навчитися': 'Learn', 'Відпочинок': 'Relax',
+  'Додайте місця у світі, куди хочете поїхати, кнопкою +': 'Add places in the world you want to visit with +', 'Що хочете спробувати разом? Додайте кнопкою +': 'What do you want to try together? Add it with +',
+  // forms
+  'фільм або серіал': 'movie or series', 'покупка': 'item', 'справа': 'chore', 'бажання': 'wish', 'місце': 'place', 'подорож': 'trip', 'враження': 'experience', 'важлива дата': 'important date',
+  'Посилання на IMDb': 'IMDb link', 'Назва': 'Title', 'Формат': 'Format', 'Жанри': 'Genres', 'Рік': 'Year', 'Нотатка': 'Note', 'Хто порадив, де дивитись…': 'Who recommended it, where to watch…',
+  'Що купити': 'What to buy', 'Список': 'List', 'Посилання (необов’язково)': 'Link (optional)', 'https://… — на товар у магазині': 'https://… — to the product page', 'Деталі': 'Details', 'Кількість, марка…': 'Quantity, brand…',
+  'Що робимо': 'Chore', 'Напр.: Полити вазони': 'E.g.: Water the plants', 'Іконка': 'Icon', 'Як часто': 'How often', 'Коли робили востаннє': 'Last done on',
+  'Без графіка': 'No schedule', 'Щодня': 'Daily', 'Раз на 2 дні': 'Every 2 days', 'Раз на 3 дні': 'Every 3 days', 'Раз на 4 дні': 'Every 4 days', 'Щотижня': 'Weekly',
+  'Раз на 2 тижні': 'Every 2 weeks', 'Щомісяця': 'Monthly', 'Раз на 3 місяці': 'Every 3 months',
+  'Посилання на товар': 'Product link', 'Що хочеться': 'What I’d love', 'Фото (підтягується з посилання)': 'Photo (pulled from the link)', 'або встав посилання на фото': 'or paste an image link',
+  'Коментар (необов’язково)': 'Comment (optional)', 'Розмір, колір, модель…': 'Size, colour, model…', 'Чий вішлист': 'Whose wishlist',
+  'Посилання з Google Maps': 'Google Maps link', 'Встав посилання або текст «Поділитися»': 'Paste a link or the “Share” text', 'Категорія': 'Category', 'Район або адреса': 'Area or address', 'Чому хочемо піти': 'Why we want to go',
+  'Куди хочемо': 'Where to', 'Місто, країна чи регіон': 'City, country or region', 'Тип': 'Type', 'Статус': 'Status', 'Коли (приблизно)': 'When (roughly)', 'Напр.: весна 2027, на річницю': 'E.g.: spring 2027, for our anniversary',
+  'Бюджет (приблизно)': 'Budget (roughly)', 'Посилання': 'Link', 'Карта, стаття, квитки…': 'Map, article, tickets…', 'Нотатки': 'Notes',
+  'Що хочемо спробувати': 'What we want to try', 'Напр.: Політ на повітряній кулі': 'E.g.: Hot-air balloon ride',
+  'Що за дата': 'What’s the date', 'Напр.: День народження мами': 'E.g.: Mum’s birthday', 'Дата (для днів народження — з роком, щоб бачити вік)': 'Date (for birthdays include the year to see the age)',
+  'До (необов’язково — для подорожей, відпусток)': 'Until (optional — for trips, holidays)', 'Повторюється': 'Repeats', 'Щороку': 'Every year', 'Один раз': 'Once',
+  'День народження': 'Birthday', 'Свято': 'Holiday', 'Річниця': 'Anniversary', 'Подорож': 'Trip',
+  // hints & toasts
+  'Шукаю на IMDb…': 'Looking it up on IMDb…', 'Не вдалося підтягнути назву — впиши вручну.': 'Couldn’t fetch the title — type it in.', 'Не бачу IMDb-ідентифікатор (tt…) у посиланні.': 'No IMDb ID (tt…) in this link.',
+  'Шукаю фото…': 'Looking for a photo…', '✓ Фото знайшли': '✓ Photo found', 'Коротке посилання — впиши назву вручну.': 'Short link — type the name in.',
+  'Магазин не віддав фото. Можна вставити посилання на фото вручну (довгий тап на фото → «Копіювати посилання»).': 'The shop didn’t share a photo. Paste an image link instead (long-press the photo → “Copy link”).',
+  'Додано ✓': 'Added ✓', 'Видалено': 'Deleted', 'Відмічено ✓': 'Marked ✓', 'Надіслано 💌': 'Sent 💌', 'Оновлено': 'Updated', 'Скопійовано': 'Copied',
+  'Не вдалося зберегти 😕': 'Couldn’t save 😕', 'Не вдалося завантажити. Перевір інтернет.': 'Couldn’t load. Check your connection.', 'Напиши хоч слово 🙂': 'Write at least a word 🙂',
+  'Обери настрій або напиши статус': 'Pick a mood or write a status', 'Дата «До» має бути пізніше за початок': 'The end date must be after the start',
+  'Додано на головний екран 🏠': 'Added to home screen 🏠', 'Відкрий ⋮ угорі → «Add to Home Screen»': 'Open ⋮ at the top → “Add to Home Screen”',
+  'Код закороткий — перевір його': 'The code is too short — check it', 'Виділи код і скопіюй вручну': 'Select the code and copy it manually',
+  // setup
+  'Спільний код — це ключ до ваших спільних списків. Один з вас створює код і надсилає другому, другий вводить той самий код.': 'A shared code is the key to your lists. One of you creates it and sends it to the other, who enters the same code.',
+  'Маєте код? Введіть його': 'Have a code? Enter it', 'Увійти': 'Sign in', 'або': 'or', 'Створити новий код': 'Create a new code', 'Продовжити': 'Continue',
+  'Ваш код. Скопіюй і надішли другій людині, а потім натисни «Продовжити».': 'Your code. Copy it, send it to the other person, then tap “Continue”.',
+};
+
+let LANG = ls.get('nashe-lang') === 'en' ? 'en' : 'uk';
+const EMO_RE = /^((?:\p{Extended_Pictographic}|[#*0-9]️?⃣)[️‍\p{Extended_Pictographic}]*\s*)([\s\S]+)$/u;
+function trStr(v){
+  const m = v.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2];
+  if (!core) return v;
+  let out = EN[core];
+  if (out == null) { const e = core.match(EMO_RE); if (e && EN[e[2]] != null) out = e[1] + EN[e[2]]; }
+  if (out == null) { const t = core.match(/^([\s\S]+?)(\s*[:·])$/); if (t && EN[t[1]] != null) out = EN[t[1]] + t[2]; }
+  if (out == null) out = core;
+  return m[1] + out + m[3];
+}
+function trTree(root){
+  if (LANG !== 'en' || !root) return;
+  if (root.nodeType === 3) { const pe = root.parentElement; if (pe && !pe.closest('[data-u],textarea,script,style')) { const t = trStr(root.nodeValue); if (t !== root.nodeValue) root.nodeValue = t; } return; }
+  if (root.nodeType !== 1 || root.closest('[data-u],textarea,script,style')) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
+  while (w.nextNode()) list.push(w.currentNode);
+  for (const n of list) { const pe = n.parentElement; if (!pe || pe.closest('[data-u],textarea,script,style')) continue; const t = trStr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+  [root, ...root.querySelectorAll('[placeholder],[aria-label]')].forEach(el => ['placeholder', 'aria-label'].forEach(a => { const v = el.getAttribute(a); if (v) { const t = trStr(v); if (t !== v) el.setAttribute(a, t); } }));
+}
+new MutationObserver(ms => { if (LANG !== 'en') return; for (const m of ms) { if (m.type === 'characterData') trTree(m.target); else m.addedNodes.forEach(trTree); } })
+  .observe(document.body, {childList: true, subtree: true, characterData: true});
+const ORD = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th','st','nd','rd'][n % 10] || 'th');
+const coupleCfg = () => { const c = typeof items === 'object' && items.find(i => i.section === 'cfg' && i.title === 'couple'); return c ? c.data : null; };
+const NAMES = () => { const c = coupleCfg(); return c && c.names && c.names[0] ? c.names : CONFIG.NAMES; };
+const NM = k => NAMES()[k] || '';
+const SINCE = () => (coupleCfg() || {}).together || CONFIG.TOGETHER_SINCE;
+const WED = () => { const c = coupleCfg(); return c ? c.wedding || '' : CONFIG.WEDDING; };
+const L = (uk, en) => LANG === 'en' ? en : uk;
+const TT = s => LANG === 'en' && EN[s] != null ? EN[s] : s;
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 function mix(a, b, t){ const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v * (1 - t) + y[i] * t).toString(16).padStart(2, '0')).join(''); }
 function applyAccent(P){
@@ -392,7 +524,7 @@ const api = {
   },
 };
 function dateSeeds(){
-  const mk = (title, data) => ({id: uid(), section: 'date', title, url: '', data, done: false, created_by: CONFIG.NAMES[0], created_at: new Date().toISOString()});
+  const mk = (title, data) => ({id: uid(), section: 'date', title, url: '', data, done: false, created_by: NM(0), created_at: new Date().toISOString()});
   return [mk('Приклад: день народження Єгора', {type: 'bday', date: '1993-03-12', yearly: 1}),
     mk('Новий рік', {type: 'holiday', date: '2000-12-31', yearly: 1}),
     mk('Приклад: квитки на концерт', {type: 'other', date: '2027-02-14', yearly: 0}),
@@ -402,6 +534,7 @@ function seed(){
   const t = Date.now(), N = CONFIG.NAMES, ago_ = h => new Date(t - h * 36e5).toISOString(), dd = k => dstr(new Date(t - k * 864e5));
   const mk = (section, title, data, extra) => Object.assign({id: uid(), section, title, url: '', data, done: false, created_by: N[0], created_at: ago_(Math.random() * 200)}, extra || {});
   return [
+    mk('cfg', 'couple', {names: N.slice(), together: CONFIG.TOGETHER_SINCE, wedding: CONFIG.WEDDING}),
     mk('status', N[0], {owner: 0, emoji: '🥰', label: 'Скучаю', text: 'Чекаю на вечір кіно', at: ago_(1)}),
     mk('status', N[1], {owner: 1, emoji: '💼', label: 'Роблю', text: 'Дзвінки до 18:00', at: ago_(5)}),
     mk('note', 'Ти сьогодні неймовірна ☀️', {from: 1, to: 0, color: 'yellow'}, {created_by: N[1], created_at: ago_(2)}),
@@ -434,7 +567,7 @@ function seed(){
 /* ---------- state ---------- */
 let items = [];
 let meIdx = ls.get('nashe-me') === null ? (REMOTE ? null : 0) : Number(ls.get('nashe-me'));
-const meName = () => meIdx === null ? (tgUser ? tgUser.first_name : '') : CONFIG.NAMES[meIdx];
+const meName = () => meIdx === null ? (tgUser ? tgUser.first_name : '') : NM(meIdx);
 const ui = {
   tab: TABS.some(s => s.id === ls.get('nashe-tab')) ? ls.get('nashe-tab') : 'us',
   sub: {home: ls.get('nashe-sub-home') || 'shop', plans: ['places', 'trips', 'exps'].includes(ls.get('nashe-sub-plans')) ? ls.get('nashe-sub-plans') : 'places'},
@@ -478,7 +611,7 @@ function syncPerson(){
   if (!inTG || meIdx === null || !tgUser) return;
   const p = personOf(meIdx), photo = tgUser.photo_url || '';
   if (p && p.data.photo === photo && p.data.tg === tgUser.id) return;
-  save(() => upsert('person', i => i.data.owner === meIdx, CONFIG.NAMES[meIdx], {owner: meIdx, photo, tg: tgUser.id}));
+  save(() => upsert('person', i => i.data.owner === meIdx, NM(meIdx), {owner: meIdx, photo, tg: tgUser.id}));
 }
 
 /* ---------- small UI builders ---------- */
@@ -493,7 +626,7 @@ const linkBtn = (url, text) => safeUrl(url) ? `<button class="lnk" data-act="ope
 const poster = d => safeUrl(d.poster) ? `<img class="poster" src="${esc(d.poster)}" alt="" loading="lazy">` : `<div class="poster">${ico(FORMATS, d.format) || '🎬'}</div>`;
 function avatar(k, cls){
   const p = personOf(k), ph = p && safeUrl(p.data.photo), c = cls || 'ava';
-  return ph ? `<img class="${c}" src="${esc(ph)}" alt="${esc(CONFIG.NAMES[k])}">` : `<div class="${c} ph${k}">${esc(CONFIG.NAMES[k][0])}</div>`;
+  return ph ? `<img class="${c}" src="${esc(ph)}" alt="${esc(NM(k))}">` : `<div class="${c} ph${k}">${esc((NM(k) || '?')[0])}</div>`;
 }
 
 /* ---------- dates for «Ми» ---------- */
@@ -515,18 +648,18 @@ const addDays = (d, k) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 
 function fmtRange(a, b){
   const o = {day: 'numeric', month: 'long'};
   return a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
-    ? a.getDate() + '–' + b.toLocaleDateString('uk-UA', o)
-    : a.toLocaleDateString('uk-UA', o) + ' – ' + b.toLocaleDateString('uk-UA', o);
+    ? a.getDate() + '–' + b.toLocaleDateString(LOC(), o)
+    : a.toLocaleDateString(LOC(), o) + ' – ' + b.toLocaleDateString(LOC(), o);
 }
 function eventsOn(day){
   const out = [], m = day.getMonth(), dd = day.getDate();
   const yearlyHit = s => { const d = parseD(s); return d.getMonth() === m && d.getDate() === dd && day >= d ? day.getFullYear() - d.getFullYear() : -1; };
-  let n = yearlyHit(CONFIG.WEDDING);
-  if (n === 0) out.push({e: '💍', t: 'Наше весілля'}); else if (n > 0) out.push({e: '💍', t: `${n}-а річниця весілля`});
-  n = yearlyHit(CONFIG.TOGETHER_SINCE);
-  if (n === 0) out.push({e: '❤️', t: 'Початок нас'}); else if (n > 0) out.push({e: '❤️', t: `${n}-а річниця стосунків`});
-  const ds = Math.round((day - parseD(CONFIG.TOGETHER_SINCE)) / 864e5);
-  if (ds > 0 && ds % 100 === 0) out.push({e: '✨', t: `${ds.toLocaleString('uk-UA')} днів разом`});
+  let n = WED() ? yearlyHit(WED()) : -1;
+  if (n === 0) out.push({e: '💍', t: L('Наше весілля', 'Our wedding')}); else if (n > 0) out.push({e: '💍', t: L(`${n}-а річниця весілля`, `${ORD(n)} wedding anniversary`)});
+  n = yearlyHit(SINCE());
+  if (n === 0) out.push({e: '❤️', t: L('Початок нас', 'Where it all began')}); else if (n > 0) out.push({e: '❤️', t: L(`${n}-а річниця стосунків`, `${ORD(n)} anniversary together`)});
+  const ds = Math.round((day - parseD(SINCE())) / 864e5);
+  if (ds > 0 && ds % 100 === 0) out.push({e: '✨', t: ds.toLocaleString(LOC()) + L(' днів разом', ' days together')});
   for (const i of of('date')) {
     const d = i.data; if (!d.date) continue;
     const st = parseD(d.date), yearly = d.yearly !== 0;
@@ -538,8 +671,8 @@ function eventsOn(day){
     const e0 = addDays(s0, dur), cont = dstr(day) !== dstr(s0);
     const age = d.type === 'bday' && yearly ? s0.getFullYear() - st.getFullYear() : 0;
     const range = dur ? fmtRange(s0, e0) + ' · ' + nd(dur + 1) : '';
-    out.push({id: i.id, e: ico(DATE_TYPES, d.type) || '⭐', t: i.title, cont, start: s0,
-      s: [range, age > 0 && age < 130 ? `виповниться ${age}` : '', yearly ? '' : (dur ? '' : 'один раз')].filter(Boolean).join(' · ')});
+    out.push({id: i.id, u: 1, e: ico(DATE_TYPES, d.type) || '⭐', t: i.title, cont, start: s0,
+      s: [range, age > 0 && age < 130 ? L(`виповниться ${age}`, `turns ${age}`) : '', yearly ? '' : (dur ? '' : L('один раз', 'one-time'))].filter(Boolean).join(' · ')});
   }
   return out;
 }
@@ -556,6 +689,7 @@ function upcoming(count){
   }
   return res;
 }
+const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MONTHS = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
 function calendar(){
   const t = today0(), first = new Date(t.getFullYear(), t.getMonth() + ui.cal, 1);
@@ -568,13 +702,13 @@ function calendar(){
     cells += `<button class="cd ${main.length ? 'has' : ''} ${rng ? 'rng' : ''} ${isT ? 'today' : ''} ${day < t ? 'past' : ''}" data-act="day" data-d="${dstr(day)}"><span class="cn">${d}</span>${main.length ? `<span class="ce">${main[0].e}</span>${ev.length > 1 ? `<span class="cm">+${ev.length - 1}</span>` : ''}` : ''}</button>`;
   }
   return `<section class="cal"><div class="calh"><button data-act="cal" data-v="-1" aria-label="Попередній місяць">‹</button>
-    <button class="calt" data-act="cal" data-v="0">${MONTHS[mo]} ${y}</button><button data-act="cal" data-v="1" aria-label="Наступний місяць">›</button></div>
-    <div class="calw">${['Пн','Вт','Ср','Чт','Пт','Сб','Нд'].map(w => `<span>${w}</span>`).join('')}</div><div class="calg">${cells}</div></section>`;
+    <button class="calt" data-act="cal" data-v="0">${(LANG === 'en' ? MONTHS_EN : MONTHS)[mo]} ${y}</button><button data-act="cal" data-v="1" aria-label="Наступний місяць">›</button></div>
+    <div class="calw">${(LANG === 'en' ? ['Mo','Tu','We','Th','Fr','Sa','Su'] : ['Пн','Вт','Ср','Чт','Пт','Сб','Нд']).map(w => `<span>${w}</span>`).join('')}</div><div class="calg">${cells}</div></section>`;
 }
 function openDay(ds){
   const day = parseD(ds), ev = eventsOn(day);
   if (!ev.length) { openForm('date', null, {date: ds}); return; }
-  openSheet(`<h2>${esc(fmtDate(day))}</h2><div class="events">${ev.map(v => `<div class="ev" ${v.id ? `data-edit="${v.id}"` : ''}><span class="ei">${v.e}</span><div class="et"><b>${esc(v.t)}</b>${esc(v.s || '')}</div>${v.id ? '<div class="ec">✎</div>' : ''}</div>`).join('')}</div>
+  openSheet(`<h2>${esc(fmtDate(day))}</h2><div class="events">${ev.map(v => `<div class="ev" ${v.id ? `data-edit="${v.id}"` : ''}><span class="ei">${v.e}</span><div class="et"><b>${v.u ? U(v.t) : esc(v.t)}</b>${esc(v.s || '')}</div>${v.id ? '<div class="ec">✎</div>' : ''}</div>`).join('')}</div>
     <button class="btn ghost wide" style="margin-top:12px" data-act="day-add" data-d="${ds}">+ Додати дату на цей день</button>`);
 }
 function parts(dateStr){
@@ -594,9 +728,9 @@ function planView(section, key, TYPES, emo, emptyText){
       const xs = of(section).filter(i => (!f.type || i.data.type === f.type) && (!f.status || (i.data.status || 'dream') === f.status))
         .sort((a, b) => (a.data.status === 'plan' ? 0 : 1) - (b.data.status === 'plan' ? 0 : 1));
       return xs.map(i => { const d = i.data, st = d.status === 'plan' ? 'plan' : 'dream'; return `<div class="card" data-edit="${i.id}"><div class="badge">${ico(TYPES, d.type) || emo}</div>
-        <div class="cbody"><div class="ctitle">${esc(i.title)}</div>
-        <div class="meta"><span class="pill">${esc(lab(DREAM_STATUS, st))}</span> ${esc(lab(TYPES, d.type))}${d.when ? ' · ' + esc(d.when) : ''}${d.cost ? ' · ' + esc(d.cost) : ''}</div>
-        ${d.note ? `<div class="note">${esc(d.note)}</div>` : ''}<div class="links">${linkBtn(i.url)}</div></div></div>`; }).join('')
+        <div class="cbody"><div class="ctitle">${U(i.title)}</div>
+        <div class="meta"><span class="pill">${esc(TT(lab(DREAM_STATUS, st)))}</span> ${esc(TT(lab(TYPES, d.type)))}${d.when ? ' · ' + U(d.when) : ''}${d.cost ? ' · ' + U(d.cost) : ''}</div>
+        ${d.note ? `<div class="note">${U(d.note)}</div>` : ''}<div class="links">${linkBtn(i.url)}</div></div></div>`; }).join('')
         || empty(emo, f.type || f.status ? 'Нічого не знайшлося з такими фільтрами.' : emptyText);
     },
   };
@@ -606,18 +740,18 @@ const VIEWS = {
     controls(){
       const other = meIdx === null ? 1 : 1 - meIdx;
       const P = k => { const s = statusOf(k), d = s ? s.data : {}, mine = k === meIdx;
-        return {d, mine, act: mine ? 'data-act="mood"' : '', em: esc(d.emoji || '💭'), lbl: esc(((MOOD_SET.find(m => m[0] === d.emoji) || [])[1]) || d.label || (mine ? 'Як настрій?' : 'Ще без настрою')),
-          txt: d.text ? esc(d.text) : '', when: d.at ? esc(ago(d.at)) : mine ? 'натисни, щоб змінити' : '', name: esc(CONFIG.NAMES[k])}; };
+        return {d, mine, act: mine ? 'data-act="mood"' : '', em: esc(d.emoji || '💭'), lbl: esc(TT(((moodSet().find(m => m[0] === d.emoji) || [])[1]) || d.label || (mine ? 'Як настрій?' : 'Ще без настрою'))),
+          txt: d.text ? U(d.text) : '', when: d.at ? esc(ago(d.at)) : mine ? L('натисни, щоб змінити', 'tap to change') : '', name: esc(NM(k))}; };
       const side = k => { const p = P(k); return `<button class="duo-p ${p.mine ? 'mine' : ''}" ${p.act}>
         <div class="duo-ph">${avatar(k, 'duo-ava')}<span class="duo-em">${p.em}</span></div>
-        <div class="duo-n">${p.name}${p.mine ? ' · ти' : ''}</div><div class="duo-l">${p.lbl}</div>
+        <div class="duo-n">${p.name}${p.mine ? L(' · ти', ' · you') : ''}</div><div class="duo-l">${p.lbl}</div>
         ${p.txt ? `<div class="duo-t">${p.txt}</div>` : ''}<div class="duo-w">${p.when}</div></button>`; };
-      const T = anniv(CONFIG.TOGETHER_SINCE), W = anniv(CONFIG.WEDDING);
+      const T = anniv(SINCE());
       const top = `<section class="duo"><div class="duo-people">${side(0)}<div class="duo-mid">♥</div>${side(1)}</div>
-        <div class="duo-since"><b>${nd(T.days)} разом</b><span>${parts(CONFIG.TOGETHER_SINCE)} · з ${esc(fmtDate(T.start))}</span></div></section>`;
+        <div class="duo-since"><b>${nd(T.days)}${L(' разом', ' together')}</b><span>${parts(SINCE())} · ${L('з', 'since')} ${esc(fmtDate(T.start))}</span></div></section>`;
       const up = upcoming(3);
-      const evRow = v => `<div class="ev ${v.to === 0 ? 'today' : ''}" ${v.id ? `data-edit="${v.id}"` : ''}><span class="ei">${v.e}</span><div class="et"><b>${esc(v.t)}</b>${esc(v.s && v.s.includes('–') ? v.s : fmtDate(v.date) + (v.s ? ' · ' + v.s : ''))}</div>
-        <div class="ec">${v.ongoing ? '<b>🧳</b>триває' : v.to === 0 ? '<b>🎉</b>сьогодні' : `<b>${v.to}</b>${v.to === 1 ? 'завтра' : plural(v.to, DAYS)}`}</div></div>`;
+      const evRow = v => `<div class="ev ${v.to === 0 ? 'today' : ''}" ${v.id ? `data-edit="${v.id}"` : ''}><span class="ei">${v.e}</span><div class="et"><b>${v.u ? U(v.t) : esc(v.t)}</b>${esc(v.s && v.s.includes('–') ? v.s : fmtDate(v.date) + (v.s ? ' · ' + v.s : ''))}</div>
+        <div class="ec">${v.ongoing ? '<b>🧳</b>' + L('триває', 'now') : v.to === 0 ? '<b>🎉</b>' + L('сьогодні', 'today') : `<b>${v.to}</b>${v.to === 1 ? L('завтра', 'tomorrow') : plural(v.to, DAYS)}`}</div></div>`;
       const notes = of('note').slice(0, 6);
       return `${top}
         ${meIdx !== null ? `<button class="btn wide write" data-act="write">💌 Залишити записку</button>` : ''}
@@ -625,8 +759,10 @@ const VIEWS = {
         ${calendar()}
         <div class="sechead"><span>Найближчі</span></div>
         <div class="events">${up.map(evRow).join('') || '<div class="empty">Поки нічого найближчим часом</div>'}</div>
-        ${notes.length ? `<div class="sechead"><span>Записки</span></div><div class="stickers">${notes.map(n => `<div class="stk c-${esc(n.data.color || 'yellow')}">${esc(n.title)}<small>від ${esc(CONFIG.NAMES_FROM[n.data.from] || '')} · ${esc(ago(n.created_at))}</small></div>`).join('')}</div>` : ''}
+        ${notes.length ? `<div class="sechead"><span>Записки</span></div><div class="stickers">${notes.map(n => `<div class="stk c-${esc(n.data.color || 'yellow')}">${U(n.title)}<small>— ${esc(NM(n.data.from))} · ${esc(ago(n.created_at))}</small></div>`).join('')}</div>` : ''}
         ${homeStatus === 'missing' || homeStatus === 'unknown' ? '<button class="btn ghost wide homebtn" data-act="home">📱 Додати «Наше» на головний екран</button>' : ''}
+        <button class="btn ghost wide homebtn" data-act="couple-edit">⚙️ Налаштування пари</button>
+        <div class="langsw"><span>🌐</span><button class="${LANG === 'uk' ? 'on' : ''}" data-act="lang" data-l="uk">Українська</button><button class="${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</button></div>
         <div style="height:24px"></div>`;
     },
     list(){ return ''; },
@@ -642,11 +778,11 @@ const VIEWS = {
       const xs = of('shop').filter(i => (i.data.list || 'grocery') === ui.shop.list);
       const todo = xs.filter(i => !i.done), done = xs.filter(i => i.done);
       const row = i => `<div class="row ${i.done ? 'done' : ''}"><button class="check ${i.done ? 'on' : ''}" data-act="toggle" data-id="${i.id}" aria-label="Куплено">✓</button>
-        <span class="t" data-act="toggle" data-id="${i.id}">${esc(i.title)}${i.data.note ? `<span class="meta"> · ${esc(i.data.note)}</span>` : ''}</span>
+        <span class="t" data-act="toggle" data-id="${i.id}">${U(i.title)}${i.data.note ? `<span class="meta"> · ${U(i.data.note)}</span>` : ''}</span>
         ${safeUrl(i.url) ? `<button class="lnk" data-act="open" data-url="${esc(i.url)}">${esc(domain(i.url))} ↗</button>` : ''}
         <button class="edit" data-edit="${i.id}" aria-label="Редагувати">✎</button></div>`;
       if (!xs.length) return empty('🧺', 'Список порожній. Напиши, що треба купити, і натисни «Додати».');
-      return todo.map(row).join('') + (done.length ? `<div class="sub">Куплено · ${done.length}</div>` + done.map(row).join('') +
+      return todo.map(row).join('') + (done.length ? `<div class="sub">${L('Куплено', 'Bought')} · ${done.length}</div>` + done.map(row).join('') +
         `<button class="btn ghost wide" data-act="clear" style="margin-top:6px">Прибрати куплене</button>` : '');
     },
   },
@@ -656,10 +792,10 @@ const VIEWS = {
       const xs = of('chore').map(i => { const ev = Number(i.data.every) || 0, el = i.data.last ? dayDiff(i.data.last) : null;
         return {i, ev, el, score: ev ? (el === null ? 99 : el / ev) : -1}; }).sort((a, b) => b.score - a.score);
       return xs.map(({i, ev, el}) => { const d = i.data, over = ev && el !== null && el > ev;
-        const due = !ev ? '' : el === null ? 'Ще не робили' : el > ev ? `Прострочено на ${nd(el - ev)}` : el === ev ? 'Пора сьогодні' : `Наступний раз через ${nd(ev - el)}`;
+        const due = !ev ? '' : el === null ? L('Ще не робили', 'Not done yet') : el > ev ? L('Прострочено на ', 'Overdue by ') + nd(el - ev) : el === ev ? L('Пора сьогодні', 'Due today') : L('Наступний раз через ', 'Next time in ') + nd(ev - el);
         return `<div class="card" data-edit="${i.id}"><div class="badge">${esc(d.emoji || '🧹')}</div>
-          <div class="cbody"><div class="ctitle">${esc(i.title)}</div>
-          <div class="meta">${d.last ? 'Востаннє: ' + esc(daysAgo(d.last)) + (d.by ? ' · ' + esc(d.by) : '') : 'Ще не відмічали'}${ev ? ' · ' + esc(lab(EVERY, ev).toLowerCase()) : ''}</div>
+          <div class="cbody"><div class="ctitle">${U(i.title)}</div>
+          <div class="meta">${d.last ? L('Востаннє: ', 'Last done: ') + esc(daysAgo(d.last)) + (d.by ? ' · ' + esc(d.by) : '') : L('Ще не відмічали', 'Not marked yet')}${ev ? ' · ' + esc(TT(lab(EVERY, ev)).toLowerCase()) : ''}</div>
           ${ev && el !== null ? `<div class="bar ${over ? 'over' : ''}"><i style="width:${Math.min(el / ev, 1) * 100}%"></i></div>` : ''}
           ${due ? `<div class="due ${over ? 'over' : ''}">${esc(due)}</div>` : ''}</div>
           <button class="did" data-act="did" data-id="${i.id}">✓ Зроблено</button></div>`; }).join('')
@@ -667,13 +803,13 @@ const VIEWS = {
     },
   },
   wish: {
-    controls(){ return seg('wish.owner', CONFIG.NAMES.map((n, k) => [k, n + (k === meIdx ? ' (я)' : '')]), ui.wish.owner); },
+    controls(){ return seg('wish.owner', NAMES().map((n, k) => [k, NM(k) + (k === meIdx ? L(' (я)', ' (me)') : '')]), ui.wish.owner); },
     list(){
       const xs = of('wish').filter(i => (i.data.owner || 0) === ui.wish.owner);
       if (!xs.length) return empty('🎀', 'Вішлист порожній. Додай бажання кнопкою +');
       return `<div class="wgrid">${xs.map(i => { const d = i.data; return `<div class="wcard" data-edit="${i.id}">
         ${safeUrl(d.image) ? `<img class="wimg" src="${esc(d.image)}" alt="" loading="lazy">` : '<div class="wimg">🎁</div>'}
-        <div class="wbody"><div class="ctitle">${esc(i.title)}</div>${d.note ? `<div class="note">${esc(d.note)}</div>` : ''}
+        <div class="wbody"><div class="ctitle">${U(i.title)}</div>${d.note ? `<div class="note">${U(d.note)}</div>` : ''}
         <div class="links">${linkBtn(i.url)}</div></div></div>`; }).join('')}</div>`;
     },
   },
@@ -689,9 +825,9 @@ const VIEWS = {
       const f = ui.movies;
       const xs = of('movie').filter(i => !!i.done === f.done && (!f.format || i.data.format === f.format) && (!f.genre || (i.data.genres || []).includes(f.genre)) && matchQ(i, f.q));
       return xs.map(i => { const d = i.data; return `<div class="card" data-edit="${i.id}">${poster(d)}
-        <div class="cbody"><div class="ctitle">${esc(i.title)}${d.year ? ` <span class="meta">${esc(d.year)}</span>` : ''}</div>
-        <div class="meta">${esc(lab(FORMATS, d.format))}${(d.genres || []).length ? ' · ' + esc(d.genres.join(', ')) : ''}</div>
-        ${d.note ? `<div class="note">${esc(d.note)}</div>` : ''}<div class="links">${linkBtn(i.url, 'IMDb')}</div></div>
+        <div class="cbody"><div class="ctitle">${U(i.title)}${d.year ? ` <span class="meta">${esc(d.year)}</span>` : ''}</div>
+        <div class="meta">${esc(TT(lab(FORMATS, d.format)))}${(d.genres || []).length ? ' · ' + esc(d.genres.map(TT).join(', ')) : ''}</div>
+        ${d.note ? `<div class="note">${U(d.note)}</div>` : ''}<div class="links">${linkBtn(i.url, 'IMDb')}</div></div>
         <button class="check ${i.done ? 'on' : ''}" data-act="toggle" data-id="${i.id}" aria-label="Переглянуто">✓</button></div>`; }).join('')
         || empty('🍿', f.q || f.format || f.genre ? 'Нічого не знайшлося з такими фільтрами.' : f.done ? 'Ще нічого не переглянули.' : 'Додай перший фільм кнопкою +');
     },
@@ -706,8 +842,8 @@ const VIEWS = {
     list(){
       const f = ui.places, xs = of('place').filter(i => !!i.done === f.done && (!f.cat || i.data.cat === f.cat) && matchQ(i, f.q));
       return xs.map(i => { const d = i.data; return `<div class="card" data-edit="${i.id}"><div class="badge">${ico(PLACE_CATS, d.cat) || '📍'}</div>
-        <div class="cbody"><div class="ctitle">${esc(i.title)}</div><div class="meta">${esc(lab(PLACE_CATS, d.cat))}${d.area ? ' · ' + esc(d.area) : ''}</div>
-        ${d.note ? `<div class="note">${esc(d.note)}</div>` : ''}<div class="links">${linkBtn(i.url, 'Карта')}</div>
+        <div class="cbody"><div class="ctitle">${U(i.title)}</div><div class="meta">${esc(TT(lab(PLACE_CATS, d.cat)))}${d.area ? ' · ' + U(d.area) : ''}</div>
+        ${d.note ? `<div class="note">${U(d.note)}</div>` : ''}<div class="links">${linkBtn(i.url, 'Карта')}</div>
         ${i.done ? `<div class="rate"><button class="${d.rate === 'up' ? 'on' : ''}" data-act="rate" data-id="${i.id}" data-r="up">👍 Ще раз</button><button class="${d.rate === 'down' ? 'on' : ''}" data-act="rate" data-id="${i.id}" data-r="down">👎 Не наше</button></div>` : ''}</div>
         <button class="check ${i.done ? 'on' : ''}" data-act="toggle" data-id="${i.id}" aria-label="Були тут">✓</button></div>`; }).join('')
         || empty('🗺️', f.q || f.cat ? 'Нічого не знайшлося.' : f.done ? 'Тут будуть місця, де ви вже побували.' : 'Додай місце з Google Maps кнопкою +');
@@ -740,11 +876,11 @@ const FORMS = {
     {k: 'last', label: 'Коли робили востаннє', type: 'date', d: 1},
   ]},
   wish: {title: 'бажання', section: 'wish', fields: [
-    {k: 'url', label: 'Посилання на товар', type: 'url', ph: 'https://…', hook: 'og'},
-    {k: 'title', label: 'Що хочеться', req: true},
+    {k: 'url', label: 'Посилання на товар — просто встав, решта підтягнеться', type: 'url', ph: 'https://…', hook: 'og'},
+    {k: 'title', label: 'Що хочеться (підтягнеться з посилання)', req: true},
     {k: 'image', label: 'Фото (підтягується з посилання)', type: 'url', d: 1, ph: 'або встав посилання на фото', hook: 'img'},
     {k: 'note', label: 'Коментар (необов’язково)', type: 'area', d: 1, ph: 'Розмір, колір, модель…'},
-    {k: 'owner', label: 'Чий вішлист', type: 'one', opts: CONFIG.NAMES.map((n, k) => [k, n]), d: 1, def: 0},
+    {k: 'owner', label: 'Чий вішлист', type: 'one', get opts(){ return NAMES().map((n, k) => [k, n]); }, d: 1, def: 0},
   ]},
   place: {title: 'місце', section: 'place', fields: [
     {k: 'url', label: 'Посилання з Google Maps', type: 'url', ph: 'Встав посилання або текст «Поділитися»', hook: 'maps'},
@@ -800,16 +936,17 @@ function openForm(kind, item, defaults){
     const extra = f.k === 'image' ? `<img class="prev" id="img-prev" alt="" ${safeUrl(v) ? `src="${esc(v)}"` : 'hidden'}>` : '';
     return `<div class="field"><label for="f-${f.k}">${esc(f.label)}</label>${inner}${extra}${f.hook ? '<div class="hintline" id="hint-' + f.k + '"></div>' : ''}</div>`;
   };
-  openSheet(`<h2>${item ? 'Редагувати' : 'Додати'}: ${esc(F.title)}</h2>
+  openSheet(`<h2>${item ? L('Редагувати', 'Edit') : L('Додати', 'Add')}: ${esc(TT(F.title))}</h2>
     <form id="frm" novalidate>${F.fields.map(fieldHtml).join('')}
     <div class="actions">${item ? '<button type="button" class="btn danger" data-act="del">Видалити</button>' : ''}<button class="btn">Зберегти</button></div></form>`);
   F.fields.filter(f => f.hook).forEach(f => { const el = $('#f-' + f.k); el.addEventListener('input', () => hook(f.hook, el)); });
 }
 
-let hookTimer;
+let hookTimer, hookFn;
 function hook(type, el){
   clearTimeout(hookTimer);
-  hookTimer = setTimeout(async () => {
+  hookTimer = setTimeout(hookFn = async () => {
+    hookTimer = null;
     const hint = $('#hint-' + el.id.slice(2));
     if (type === 'img') { const p = $('#img-prev'); if (safeUrl(el.value.trim())) { p.src = el.value.trim(); p.hidden = false; } else p.hidden = true; return; }
     const {url, rest} = extractUrl(el.value);
@@ -823,62 +960,98 @@ function hook(type, el){
     }
     if (type === 'og') {
       if (!safeUrl(url)) { hint.textContent = ''; return; }
-      hint.textContent = 'Шукаю фото…';
-      const r = await ogLookup(url);
-      if (!form) return;
-      if (r && r.image) {
+      hint.textContent = L('Шукаю назву і фото…', 'Fetching title and photo…');
+      const job = ogLookup(url); form.pending = job;
+      const r = await job;
+      if (!form) return; form.pending = null;
+      if (r && (r.title || r.image)) {
+        if (r.title && !title.value) title.value = cleanTitle(r.title);
         const im = $('#f-image'), p = $('#img-prev');
-        if (!im.value) { im.value = r.image; p.src = r.image; p.hidden = false; }
-        if (r.title && !title.value) title.value = r.title.slice(0, 90);
-        hint.textContent = '✓ Фото знайшли';
-      } else hint.textContent = 'Магазин не віддав фото. Можна вставити посилання на фото вручну (довгий тап на фото → «Копіювати посилання»).';
+        if (r.image && !im.value) { im.value = r.image; p.src = r.image; p.hidden = false; }
+        hint.textContent = r.image ? L('✓ Назву і фото підтягнули', '✓ Title and photo added') : L('✓ Назву підтягнули, фото магазин не віддав', '✓ Title added; the shop didn’t share a photo');
+      } else hint.textContent = L('Магазин не віддав даних — впиши назву, а фото можна вставити посиланням (довгий тап на фото → «Копіювати посилання»).', 'The shop didn’t share any details — type a title; you can paste an image link (long-press the photo → “Copy link”).');
     }
     if (type === 'imdb') {
       const m = url.match(/tt\d{5,10}/);
-      if (!m) { hint.textContent = url ? 'Не бачу IMDb-ідентифікатор (tt…) у посиланні.' : ''; return; }
-      el.value = 'https://www.imdb.com/title/' + m[0] + '/';
-      hint.textContent = 'Шукаю на IMDb…';
-      const info = await imdbLookup(m[0]);
-      if (!form) return;
-      if (info && info.title) {
+      if (!m) { hint.textContent = url ? L('Не бачу IMDb-ідентифікатор (tt…) у посиланні.', 'No IMDb ID (tt…) in this link.') : ''; return; }
+      const id = m[0];
+      el.value = 'https://www.imdb.com/title/' + id + '/';
+      hint.textContent = L('Шукаю на IMDb…', 'Looking it up on IMDb…');
+      let found = false;
+      const apply = info => {
+        if (!form || !info || !info.title) return;
+        found = true;
         if (!title.value) title.value = info.title;
         const y = $('#f-year'); if (y && !y.value && info.year) y.value = info.year;
-        if (info.series) setOne('format', 'series');
-        if (info.poster) form.extra.poster = info.poster;
-        hint.textContent = '✓ Знайшли: ' + info.title + (info.year ? ' (' + info.year + ')' : '') + '. Обери жанри нижче.';
-      } else hint.textContent = 'Не вдалося підтягнути назву — впиши вручну.';
+        if (info.animation) setOne('format', 'animation'); else if (info.series) setOne('format', 'series');
+        if (info.poster && !form.extra.poster) form.extra.poster = info.poster;
+        (info.genres || []).forEach(g => { if (!form.vals.genres.includes(g)) form.vals.genres.push(g); });
+        document.querySelectorAll('[data-fm="genres"]').forEach(b2 => b2.classList.toggle('on', form.vals.genres.includes(b2.dataset.val)));
+        hint.textContent = L('✓ Знайшли: ', '✓ Found: ') + title.value + (y && y.value ? ' (' + y.value + ')' : '') + (form.vals.genres.length ? '' : L('. Обери жанри нижче.', '. Pick genres below.'));
+      };
+      const job = Promise.all([imdbSuggest(id).then(apply), imdbOg(id).then(apply)]);
+      form.pending = job;
+      await job;
+      if (!form) return; form.pending = null;
+      if (!found) hint.textContent = L('Не вдалося підтягнути дані з IMDb — впиши назву вручну.', 'Couldn’t fetch from IMDb — type the title in.');
     }
   }, 400);
 }
-async function imdbLookup(id){
+const IMDB_GENRES = {Comedy: 'Комедія', Drama: 'Драма', Romance: 'Мелодрама', Thriller: 'Трилер', Mystery: 'Детектив', Crime: 'Детектив', Horror: 'Жахи',
+  'Sci-Fi': 'Фантастика', Fantasy: 'Фентезі', Adventure: 'Пригоди', Action: 'Бойовик', Documentary: 'Документальний', Family: 'Сімейний',
+  History: 'Історичний', Biography: 'Історичний', War: 'Історичний', Musical: 'Мюзикл', Music: 'Мюзикл'};
+const withTimeout = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r(null), ms))]);
+async function imdbSuggest(id){
   try {
-    const r = await fetch('https://v3.sg.media-imdb.com/suggestion/x/' + id + '.json');
-    if (!r.ok) return null;
+    const r = await withTimeout(fetch('https://v3.sg.media-imdb.com/suggestion/x/' + id + '.json'), 6000);
+    if (!r || !r.ok) return null;
     const d = ((await r.json()).d || []).find(x => x.id === id);
     if (!d) return null;
     return {title: d.l, year: d.y ? String(d.y) : '', series: /series/i.test((d.q || '') + (d.qid || '')),
       poster: d.i && d.i.imageUrl ? d.i.imageUrl.replace(/\._V1_.*\.jpg$/, '._V1_UX200_.jpg') : ''};
   } catch (e) { return null; }
 }
-async function ogLookup(url){
+async function microlink(url){
   try {
-    const r = await fetch('https://api.microlink.io/?url=' + encodeURIComponent(url));
-    if (!r.ok) return null;
+    const r = await withTimeout(fetch('https://api.microlink.io/?url=' + encodeURIComponent(url)), 12000);
+    if (!r || !r.ok) return null;
     const j = await r.json();
-    if (j.status !== 'success') return null;
-    return {image: j.data.image && j.data.image.url || '', title: j.data.title || ''};
+    return j.status === 'success' ? j.data : null;
   } catch (e) { return null; }
+}
+async function imdbOg(id){
+  const d = await microlink('https://www.imdb.com/title/' + id + '/');
+  if (!d || !d.title) return null;
+  // e.g. "Inception (2010) ⭐ 8.8 | Action, Adventure, Sci-Fi" or "Dark (TV Series 2017–2020) ⭐ 8.7 | Crime, Drama"
+  const m = d.title.match(/^(.*?)\s*\(([^)]*)\)\s*(?:⭐\s*[\d.,]+)?\s*(?:\|\s*(.*))?$/);
+  const name = (m ? m[1] : d.title.split(' | ')[0]).replace(/\s*-\s*IMDb$/, '').trim();
+  const meta = m ? m[2] : '', gl = m && m[3] ? m[3].split(',').map(x => x.trim()) : [];
+  return {title: name, year: (meta.match(/\d{4}/) || [''])[0], series: /Series/i.test(meta), animation: gl.includes('Animation'),
+    genres: [...new Set(gl.map(g => IMDB_GENRES[g]).filter(Boolean))], poster: d.image && d.image.url || ''};
+}
+async function ogLookup(url){
+  const d = await microlink(url);
+  return d ? {image: d.image && d.image.url || '', title: d.title || ''} : null;
+}
+function cleanTitle(t){
+  t = String(t).replace(/^Amazon(\.[a-z.]+)?\s*:\s*/i, '').replace(/\s*:\s*Amazon(\.[a-z.]+)?.*$/i, '');
+  const parts = t.split(/\s+[|–—]\s+|\s+-\s+/);
+  t = parts.length > 1 && parts[0].length >= 4 ? parts[0] : t;
+  return t.trim().slice(0, 90);
 }
 function setOne(k, v){
   form.vals[k] = v;
   document.querySelectorAll(`[data-fk="${k}"]`).forEach(b => b.classList.toggle('on', b.dataset.val === String(v)));
 }
 async function submitForm(){
+  if (hookTimer) { clearTimeout(hookTimer); hookTimer = null; hookFn(); }
+  if (form.pending) { toast(L('Ще підтягую дані…', 'Still fetching…')); const f0 = form; await f0.pending; if (form !== f0) return; form.pending = null; }
+  if (form.kind === 'wish') { const t = $('#f-title'), u = $('#f-url').value.trim(); if (!t.value.trim() && safeUrl(u)) t.value = domain(u); }
   const F = FORMS[form.kind], top = {}, data = Object.assign({}, form.extra);
   for (const f of F.fields) {
     let v = (f.type === 'one' || f.type === 'many') ? form.vals[f.k] : $('#f-' + f.k).value.trim();
     if (f.type === 'one' && typeof f.def === 'number') v = Number(v);
-    if (f.req && !v) { toast('Заповни поле «' + f.label + '»'); $('#f-' + f.k).focus(); return; }
+    if (f.req && !v) { toast(L('Заповни поле «', 'Please fill in «') + TT(f.label) + '»'); $('#f-' + f.k).focus(); return; }
     if (f.d) data[f.k] = v; else top[f.k] = v;
   }
   if (form.kind === 'date' && data.end && data.end < data.date) { toast('Дата «До» має бути пізніше за початок'); return; }
@@ -895,23 +1068,34 @@ async function submitForm(){
 function openMood(){
   const s = statusOf(meIdx), d = s ? s.data : {};
   moodForm = {emoji: d.emoji || '', label: d.label || ''};
-  openSheet(`<h2>Мій настрій</h2><div class="moods">${MOOD_SET.map(([e, l]) =>
+  openSheet(`<h2>Мій настрій</h2><div class="moods">${moodSet().map(([e, l]) =>
     `<button class="mood ${d.emoji === e ? 'on' : ''}" data-act="mood-pick" data-e="${e}" data-l="${esc(l)}"><span>${e}</span>${esc(l)}</button>`).join('')}</div>
     <div class="field"><label for="mood-text">Статус (необов’язково)</label><input id="mood-text" maxlength="80" value="${esc(d.text || '')}" placeholder="Напр.: Буду вдома о 19:00" autocomplete="off"></div>
-    <button class="btn wide" data-act="mood-save">Зберегти</button>`);
+    <button class="btn wide" data-act="mood-save">Зберегти</button>
+    <button class="btn ghost wide" style="margin-top:8px" data-act="moods-edit">✏️ Змінити набір статусів</button>`);
 }
+let moodDraft = null;
+function openMoodEditor(){
+  if (!moodDraft) moodDraft = moodSet().map(x => x.slice());
+  openSheet(`<h2>Статуси для нас двох</h2><p class="meta" style="margin:-6px 0 12px">Цей набір бачите ви обоє. Емодзі можна взяти з клавіатури.</p>
+    <div class="medit">${moodDraft.map(([e, l], k) => `<div class="mrow"><input class="me" data-mi="${k}" data-mf="0" value="${esc(e)}" maxlength="8" aria-label="Емодзі">
+      <input class="ml" data-mi="${k}" data-mf="1" value="${esc(l)}" maxlength="24" placeholder="Підпис" aria-label="Підпис"><button class="mdel" data-act="moods-del" data-k="${k}" aria-label="Прибрати">✕</button></div>`).join('')}</div>
+    <button class="btn ghost wide" data-act="moods-add">+ Додати статус</button>
+    <div class="actions" style="margin-top:10px"><button class="btn ghost" data-act="moods-reset">Як було</button><button class="btn" data-act="moods-save">Зберегти</button></div>`);
+}
+function readMoodDraft(){ document.querySelectorAll('.medit [data-mi]').forEach(inp => { const r = moodDraft[Number(inp.dataset.mi)]; if (r) r[Number(inp.dataset.mf)] = inp.value.trim(); }); }
 async function saveMood(){
   const mf = moodForm, text = $('#mood-text').value.trim();
   if (!mf.emoji && !text) { toast('Обери настрій або напиши статус'); return; }
   const data = {owner: meIdx, emoji: mf.emoji, label: mf.label, text, at: new Date().toISOString()};
   closeSheet(); haptic('ok');
-  await save(async () => { await upsert('status', i => i.data.owner === meIdx, CONFIG.NAMES[meIdx], data); render(); });
+  await save(async () => { await upsert('status', i => i.data.owner === meIdx, NM(meIdx), data); render(); });
 }
 function openWrite(){
   const other = 1 - meIdx;
   noteForm = {color: 'yellow'};
-  openSheet(`<h2>💌 Записка для ${esc(CONFIG.NAMES_FROM[other])}</h2>
-    <div class="field"><label for="note-text">${esc(CONFIG.NAMES[other])} побачить її як стікер, коли відкриє застосунок</label>
+  openSheet(`<h2>💌 ${L('Записка', 'A note')}</h2>
+    <div class="field"><label for="note-text">${esc(NM(other))}${L(' побачить її як стікер, коли відкриє застосунок', ' will see it as a sticker next time they open the app')}</label>
     <textarea id="note-text" maxlength="240" placeholder="Комплімент, подяка, «люблю» 💛"></textarea></div>
     <div class="colors">${NOTE_COLORS.map(c => `<button class="c-${c} ${c === 'yellow' ? 'on' : ''}" data-act="note-color" data-c="${c}" aria-label="${c}"></button>`).join('')}</div>
     <button class="btn wide" data-act="note-send">Надіслати</button>`);
@@ -929,13 +1113,13 @@ function showNotes(){
   const n = of('note').filter(i => i.data.to === meIdx && !i.done).sort((a, b) => a.created_at < b.created_at ? -1 : 1)[0];
   if (!n) return;
   popupOpen = true;
-  $('#popup').innerHTML = `<div><div class="stk c-${esc(n.data.color || 'yellow')}">${esc(n.title)}<small>від ${esc(CONFIG.NAMES_FROM[n.data.from] || '')} · ${esc(ago(n.created_at))}</small></div>
+  $('#popup').innerHTML = `<div><div class="stk c-${esc(n.data.color || 'yellow')}">${U(n.title)}<small>— ${esc(NM(n.data.from))} · ${esc(ago(n.created_at))}</small></div>
     <button class="btn wide" data-act="note-read" data-id="${n.id}">🥰 Дякую</button></div>`;
   $('#popup').classList.add('show'); haptic('ok');
 }
 function askWho(){
   openSheet(`<h2>Хто ти?</h2><p class="meta" style="margin-top:-6px">Це потрібно, щоб показувати твій настрій і записки саме тобі. Питаю один раз.</p>
-    <div class="who">${CONFIG.NAMES.map((n, k) => `<button data-act="iam" data-k="${k}">${esc(n)}</button>`).join('')}</div>`);
+    <div class="who">${NAMES().map((n, k) => `<button data-act="iam" data-k="${k}">${esc(NM(k))}</button>`).join('')}</div>`);
 }
 function setMe(k){
   meIdx = k; ls.set('nashe-me', String(k));
@@ -971,14 +1155,14 @@ function drawPicker(){
   const d = r.data, isM = pick.kind === 'movie';
   openSheet(`<h2>${P.title}</h2>${note ? `<p class="meta">${note}</p>` : ''}<div class="result">
     ${isM ? poster(d) : `<div class="badge">${ico(PLACE_CATS, d.cat) || '📍'}</div>`}
-    <div class="ctitle">${esc(r.title)}</div>
-    <div class="meta">${isM ? esc(lab(FORMATS, d.format)) + ((d.genres || []).length ? ' · ' + esc(d.genres.join(', ')) : '') : esc(lab(PLACE_CATS, d.cat)) + (d.area ? ' · ' + esc(d.area) : '') + (r.done ? ' · 👍 вже були, сподобалось' : '')}</div>
-    ${d.note ? `<div class="note">${esc(d.note)}</div>` : ''}<div class="links">${linkBtn(r.url, isM ? 'IMDb' : 'Карта')}</div></div>
+    <div class="ctitle">${U(r.title)}</div>
+    <div class="meta">${isM ? esc(TT(lab(FORMATS, d.format))) + ((d.genres || []).length ? ' · ' + esc(d.genres.map(TT).join(', ')) : '') : esc(TT(lab(PLACE_CATS, d.cat))) + (d.area ? ' · ' + U(d.area) : '') + (r.done ? L(' · 👍 вже були, сподобалось', ' · 👍 been there, loved it') : '')}</div>
+    ${d.note ? `<div class="note">${U(d.note)}</div>` : ''}<div class="links">${linkBtn(r.url, isM ? 'IMDb' : 'Карта')}</div></div>
     <div class="actions"><button class="btn ghost" data-act="pick-again">🔁 Інший</button>${r.done ? '' : `<button class="btn" data-act="pick-done" data-id="${r.id}">${P.done}</button>`}</div>
     <button class="btn ghost wide" style="margin-top:8px" data-act="pick-reset">Почати спочатку</button>`);
 }
 function openRate(it){
-  openSheet(`<h2>Як вам «${esc(it.title)}»?</h2><div class="opts">
+  openSheet(`<h2>${L('Як вам', 'How was')} «${U(it.title)}»?</h2><div class="opts">
     <button class="opt" data-act="rate" data-id="${it.id}" data-r="up" data-close="1"><span>👍</span>Сподобалось — пропонувати ще</button>
     <button class="opt" data-act="rate" data-id="${it.id}" data-r="down" data-close="1"><span>👎</span>Не наше — більше не пропонувати</button></div>
     <button class="btn ghost wide" style="margin-top:10px" data-act="close">Оцінити пізніше</button>`);
@@ -998,13 +1182,15 @@ function closeSheet(){
 
 /* ---------- render ---------- */
 function render(){
+  if (!coupleCfg()) return coupleScreen();
+  $('#nav').style.display = '';
   const tab = tabOf(ui.tab), pg = curPage(), P = PAGES[pg];
   applyAccent(P);
   $('#title').textContent = P.emoji + ' ' + P.title;
   $('#subtabs').innerHTML = tab.pages.length > 1 ? '<div class="subtabs">' + tab.pages.map(p => `<button class="${p === pg ? 'on' : ''}" data-sub="${p}">${PAGES[p].emoji} ${esc(PAGES[p].title)}</button>`).join('') + '</div>' : '';
   $('#nav .in').innerHTML = TABS.map(t => { const c = PAGES[pageOfTab(t)].color, on = t.id === ui.tab, center = t.id === 'us';
     return `<button class="${on ? 'on' : ''} ${center ? 'center' : ''}" style="--c:${c};--g:${PAGES[pageOfTab(t)].grad || c}" data-nav="${t.id}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">${t.svg}</svg></span>${t.label}</button>`; }).join('');
-  $('#demo').innerHTML = REMOTE ? '' : `<div class="demo">Демо · дивишся як: ${CONFIG.NAMES.map((n, k) => `<button class="${k === meIdx ? 'on' : ''}" data-act="as" data-k="${k}">${esc(n)}</button>`).join('')}</div>`;
+  $('#demo').innerHTML = REMOTE ? '' : `<div class="demo">Демо · дивишся як: ${NAMES().map((n, k) => `<button class="${k === meIdx ? 'on' : ''}" data-act="as" data-k="${k}">${esc(NM(k))}</button>`).join('')}</div>`;
   const keep = document.activeElement && document.activeElement.matches('[data-quick] input');
   $('#main').innerHTML = VIEWS[pg].controls() + '<div class="list" id="list"></div>';
   renderList();
@@ -1013,6 +1199,21 @@ function render(){
 }
 function renderList(){ $('#list').innerHTML = VIEWS[curPage()].list(); }
 
+function coupleForm(mode){
+  const c = coupleCfg(), pre = c || (items.length ? {names: CONFIG.NAMES, together: CONFIG.TOGETHER_SINCE, wedding: CONFIG.WEDDING} : {names: ['', ''], together: '', wedding: ''});
+  const fresh = mode === 'first' && !items.length && meIdx === null;
+  return `<div class="field"><label for="cp-n0">${fresh ? 'Твоє ім’я' : 'Ім’я 1'}</label><input id="cp-n0" maxlength="30" value="${esc(pre.names[0] || '')}" autocomplete="off"></div>
+    <div class="field"><label for="cp-n1">${fresh ? 'Ім’я твоєї половинки' : 'Ім’я 2'}</label><input id="cp-n1" maxlength="30" value="${esc(pre.names[1] || '')}" autocomplete="off"></div>
+    <div class="field"><label for="cp-t">Коли ви разом (початок стосунків)</label><input id="cp-t" type="date" value="${esc(pre.together || '')}"></div>
+    <div class="field"><label for="cp-w">Дата весілля (якщо є)</label><input id="cp-w" type="date" value="${esc(pre.wedding || '')}"></div>
+    <button class="btn wide" data-act="couple-save" data-mode="${mode}">Зберегти</button>`;
+}
+function coupleScreen(){
+  $('#nav').style.display = 'none'; $('#fab').style.display = 'none'; $('#subtabs').innerHTML = ''; $('#title').textContent = '💞 Наше';
+  applyAccent(PAGES.us);
+  $('#main').innerHTML = `<div class="setup"><h2 style="margin:0 0 6px;font-size:24px">Налаштуймо вашу пару</h2>
+    <p>Імена й дати бачите ви обоє; змінити їх можна будь-коли на вкладці «Ми». Якщо твоя половинка вже це заповнює, зачекай хвилинку й натисни ↻ угорі.</p>${coupleForm('first')}</div>`;
+}
 function setupScreen(){
   $('#nav').style.display = 'none'; $('#fab').style.display = 'none'; $('#title').textContent = '💞 Наше';
   $('#main').innerHTML = `<div class="setup"><p>Спільний код — це ключ до ваших спільних списків. Один з вас створює код і надсилає другому, другий вводить той самий код.</p>
@@ -1024,7 +1225,7 @@ function setupScreen(){
 function setHousehold(code){
   household = code; ls.set('nashe-household', code);
   try { inTG && tg.CloudStorage && tg.CloudStorage.setItem('household', code); } catch (e) {}
-  $('#nav').style.display = ''; load().then(() => { if (meIdx === null) askWho(); });
+  $('#nav').style.display = ''; load().then(() => { if (meIdx === null && coupleCfg()) askWho(); });
 }
 
 /* ---------- actions ---------- */
@@ -1047,7 +1248,7 @@ const A = {
     const it = byId(el.dataset.id), d = todayStr();
     const hist = [{d, by: meName()}].concat(it.data.history || []).slice(0, 30);
     it.data = Object.assign({}, it.data, {last: d, by: meName(), history: hist});
-    haptic('ok'); render(); toast('Відмічено: ' + it.title);
+    haptic('ok'); render(); toast(L('Відмічено: ', 'Done: ') + it.title);
     await save(() => api.update(it.id, {data: it.data}));
   },
   async clear(el){
@@ -1071,7 +1272,31 @@ const A = {
   mood(){ if (meIdx !== null) openMood(); },
   'mood-pick'(el){ if (!moodForm) return; moodForm.emoji = el.dataset.e; moodForm.label = el.dataset.l; document.querySelectorAll('.mood').forEach(b => b.classList.toggle('on', b === el)); haptic(); },
   'mood-save'(){ if (moodForm) saveMood(); },
+  'moods-edit'(){ moodDraft = null; openMoodEditor(); },
+  'moods-add'(){ readMoodDraft(); moodDraft.push(['🙂', '']); openMoodEditor(); const ins = document.querySelectorAll('.medit .ml'); if (ins.length) ins[ins.length - 1].focus(); },
+  'moods-del'(el){ readMoodDraft(); moodDraft.splice(Number(el.dataset.k), 1); openMoodEditor(); },
+  'moods-reset'(){ moodDraft = MOOD_SET.map(x => x.slice()); openMoodEditor(); },
+  async 'moods-save'(){
+    readMoodDraft();
+    const list = moodDraft.filter(r => r[1]).map(r => [r[0] || '🙂', r[1]]);
+    if (!list.length) { toast(L('Додай хоч один статус', 'Add at least one status')); return; }
+    moodDraft = null; haptic('ok');
+    await save(async () => { await upsert('cfg', i => i.title === 'moods', 'moods', {list}); render(); }, L('Статуси збережено ✓', 'Statuses saved ✓'));
+    openMood();
+  },
   'add-date'(){ openForm('date', null); },
+  'couple-edit'(){ openSheet(`<h2>Налаштування пари</h2>${coupleForm('edit')}`); },
+  async 'couple-save'(el){
+    const n0 = $('#cp-n0').value.trim(), n1 = $('#cp-n1').value.trim(), t = $('#cp-t').value, w = $('#cp-w').value;
+    if (!n0 || !n1) { toast(L('Впиши обидва імені', 'Enter both names')); return; }
+    if (!t) { toast(L('Вкажи, з якого дня ви разом', 'Add the date you got together')); return; }
+    const first = el.dataset.mode === 'first';
+    haptic('ok'); closeSheet();
+    await save(async () => { await upsert('cfg', i => i.title === 'couple', 'couple', {names: [n0, n1], together: t, wedding: w}); }, L('Збережено ✓', 'Saved ✓'));
+    if (first && meIdx === null) setMe(0);
+    render(); syncPerson(); showNotes();
+  },
+  lang(el){ LANG = el.dataset.l; ls.set('nashe-lang', LANG); try { inTG && tg.CloudStorage && tg.CloudStorage.setItem('lang', LANG); } catch (e) {} document.documentElement.lang = LANG; haptic(); render(); },
   home(){ try { tg.addToHomeScreen(); } catch (e) { toast('Відкрий ⋮ угорі → «Add to Home Screen»'); } },
   cal(el){ const v = Number(el.dataset.v); ui.cal = v === 0 ? 0 : ui.cal + v; haptic(); render(); },
   day(el){ openDay(el.dataset.d); },
@@ -1150,13 +1375,15 @@ const cloudGet = k => new Promise(res => { try { tg.CloudStorage.getItem(k, (err
 async function start(){
   if (!REMOTE) return load();
   if (inTG && tg.CloudStorage) {
+    if (!ls.get('nashe-lang')) { const lg = await cloudGet('lang'); if (lg === 'en') { LANG = 'en'; ls.set('nashe-lang', 'en'); } }
     if (!household) { household = await cloudGet('household'); if (household) ls.set('nashe-household', household); }
     if (meIdx === null) { const m = await cloudGet('me'); if (m !== '') setMe(Number(m)); }
   }
   if (!household) return setupScreen();
   await load();
-  if (meIdx === null) askWho();
+  if (meIdx === null && coupleCfg()) askWho();
 }
+document.documentElement.lang = LANG;
 start();
 }
 </script>
