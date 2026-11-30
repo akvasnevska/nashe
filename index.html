@@ -357,7 +357,7 @@ const EN = {
   'Покупки': 'Shopping', 'Справи': 'Chores', 'Вішлисти': 'Wishlists', 'Ми': 'Us', 'Кіно': 'Movies', 'Заклади': 'Places',
   'Подорожі': 'Trips', 'Враження': 'Experiences', 'Побут': 'Home', 'Плани': 'Plans', 'Наше': 'Nashe',
   'Продукти': 'Groceries', 'Для дому': 'Household', '🥦 Продукти': '🥦 Groceries', '🧴 Для дому': '🧴 Household',
-  'Оновити': 'Refresh', '⚙️ Налаштування пари': '⚙️ Couple settings', 'Налаштування пари': 'Couple settings', 'Налаштуймо вашу пару': 'Let’s set up your couple',
+  'Оновити': 'Refresh', 'Розгортаю коротке посилання…': 'Expanding the short link…', '⚙️ Налаштування пари': '⚙️ Couple settings', 'Налаштування пари': 'Couple settings', 'Налаштуймо вашу пару': 'Let’s set up your couple',
   'Імена й дати бачите ви обоє; змінити їх можна будь-коли на вкладці «Ми». Якщо твоя половинка вже це заповнює, зачекай хвилинку й натисни ↻ угорі.': 'You both see these names and dates; change them any time on the Us tab. If your partner is already filling this in, wait a minute and tap ↻ at the top.',
   'Твоє ім’я': 'Your name', 'Ім’я твоєї половинки': 'Your partner’s name', 'Ім’я 1': 'Name 1', 'Ім’я 2': 'Name 2',
   'Коли ви разом (початок стосунків)': 'Together since', 'Дата весілля (якщо є)': 'Wedding date (if any)', '💌 Записка': '💌 A note', 'Записка': 'A note', '✏️ Змінити набір статусів': '✏️ Edit the status set', 'Статуси для нас двох': 'Statuses for the two of us',
@@ -972,8 +972,14 @@ function hook(type, el){
       } else hint.textContent = L('Магазин не віддав даних — впиши назву, а фото можна вставити посиланням (довгий тап на фото → «Копіювати посилання»).', 'The shop didn’t share any details — type a title; you can paste an image link (long-press the photo → “Copy link”).');
     }
     if (type === 'imdb') {
-      const m = url.match(/tt\d{5,10}/);
-      if (!m) { hint.textContent = url ? L('Не бачу IMDb-ідентифікатор (tt…) у посиланні.', 'No IMDb ID (tt…) in this link.') : ''; return; }
+      let m = url.match(/tt\d{5,10}/);
+      if (!m && /imdb\.(to|com)|amzn\.|a\.co\//i.test(url)) {
+        hint.textContent = L('Розгортаю коротке посилання…', 'Expanding the short link…');
+        const job0 = microlink(url); form.pending = job0;
+        const d0 = await job0; if (!form) return; form.pending = null;
+        m = ((d0 && (d0.url || '')) + ' ' + JSON.stringify(d0 || {})).match(/tt\d{5,10}/);
+      }
+      if (!m) { hint.textContent = url ? L('Не бачу IMDb-ідентифікатор (tt…) у посиланні. Відкрий фільм на imdb.com і скопіюй адресу.', 'No IMDb ID (tt…) in this link. Open the title on imdb.com and copy the address.') : ''; return; }
       const id = m[0];
       el.value = 'https://www.imdb.com/title/' + id + '/';
       hint.textContent = L('Шукаю на IMDb…', 'Looking it up on IMDb…');
@@ -989,7 +995,7 @@ function hook(type, el){
         document.querySelectorAll('[data-fm="genres"]').forEach(b2 => b2.classList.toggle('on', form.vals.genres.includes(b2.dataset.val)));
         hint.textContent = L('✓ Знайшли: ', '✓ Found: ') + title.value + (y && y.value ? ' (' + y.value + ')' : '') + (form.vals.genres.length ? '' : L('. Обери жанри нижче.', '. Pick genres below.'));
       };
-      const job = Promise.all([imdbSuggest(id).then(apply), imdbOg(id).then(apply)]);
+      const job = Promise.all([imdbSuggest(id).then(apply), imdbWikidata(id).then(apply), imdbOg(id).then(apply)]);
       form.pending = job;
       await job;
       if (!form) return; form.pending = null;
@@ -1009,6 +1015,26 @@ async function imdbSuggest(id){
     if (!d) return null;
     return {title: d.l, year: d.y ? String(d.y) : '', series: /series/i.test((d.q || '') + (d.qid || '')),
       poster: d.i && d.i.imageUrl ? d.i.imageUrl.replace(/\._V1_.*\.jpg$/, '._V1_UX200_.jpg') : ''};
+  } catch (e) { return null; }
+}
+async function imdbWikidata(id){
+  try {
+    const q = `SELECT ?itemLabel ?date ?typeLabel ?genreLabel WHERE { ?item wdt:P345 "${id}" . OPTIONAL { ?item wdt:P577 ?date } OPTIONAL { ?item wdt:P31 ?type } OPTIONAL { ?item wdt:P136 ?genre } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`;
+    const r = await withTimeout(fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q)), 10000);
+    if (!r || !r.ok) return null;
+    const rows = (await r.json()).results.bindings;
+    if (!rows.length) return null;
+    const v = (row, k) => row[k] ? row[k].value : '';
+    const title = v(rows[0], 'itemLabel');
+    if (!title || /^Q\d+$/.test(title)) return null;
+    const years = rows.map(x => v(x, 'date').slice(0, 4)).filter(Boolean).sort();
+    const types = rows.map(x => v(x, 'typeLabel').toLowerCase()).join(' | ');
+    const gl = [...new Set(rows.map(x => v(x, 'genreLabel').toLowerCase()).filter(Boolean))];
+    const MAP = [[/comedy/, 'Комедія'], [/drama/, 'Драма'], [/romance|romantic/, 'Мелодрама'], [/thriller/, 'Трилер'], [/mystery|crime|detective|noir/, 'Детектив'],
+      [/horror/, 'Жахи'], [/science fiction|sci-fi/, 'Фантастика'], [/fantasy/, 'Фентезі'], [/adventure/, 'Пригоди'], [/action/, 'Бойовик'], [/documentary/, 'Документальний'],
+      [/family|children/, 'Сімейний'], [/histor|war film|biograph|period/, 'Історичний'], [/musical/, 'Мюзикл']];
+    const genres = [...new Set(gl.flatMap(g => MAP.filter(([re]) => re.test(g)).map(([, u]) => u)))];
+    return {title, year: years[0] || '', series: /series|miniseries|serial/.test(types), animation: /animat|anime/.test(types + ' ' + gl.join(' ')), genres};
   } catch (e) { return null; }
 }
 async function microlink(url){
