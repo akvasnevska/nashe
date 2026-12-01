@@ -223,10 +223,13 @@ body.sheet-open #sheet{transform:none}
 #toast.show{opacity:1}
 .setup{padding:20px 4px}
 .welcome{display:flex;flex-direction:column;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 0 24px}
-.wl-hero{position:relative;overflow:hidden;padding:28px 22px 24px;border-radius:28px;background:var(--acc-grad);color:#fff}
+.wl-hero{position:relative;overflow:hidden;padding:54px 22px 24px;border-radius:28px;background:var(--acc-grad);color:#fff}
 .wl-blob{position:absolute;border-radius:50%;background:rgba(255,255,255,.14)}
 .wl-blob.b1{width:260px;height:260px;right:-90px;top:-110px}.wl-blob.b2{width:180px;height:180px;left:-70px;bottom:-90px}
 .wl-icon{position:relative;width:72px;height:72px;border-radius:20px;box-shadow:0 12px 26px -12px rgba(80,0,30,.6)}
+.wl-lang{position:absolute;top:12px;right:12px;z-index:1;display:flex;padding:3px;border-radius:16px;background:rgba(255,255,255,.2)}
+.wl-lang button{height:30px;min-width:40px;padding:0 10px;border-radius:13px;color:#fff;font-size:13px;font-weight:900}
+.wl-lang button.on{background:#fff;color:#e8366f}
 .wl-brand{position:relative;display:flex;align-items:center;gap:14px}
 .wl-hero h1{margin:0;font-size:46px;font-weight:900;line-height:1;letter-spacing:.01em}
 .wl-tag{position:relative;margin:14px 0 0;font-size:18px;font-weight:700}
@@ -474,7 +477,7 @@ const EN = {
   'Ваш код. Скопіюй і надішли другій людині, а потім натисни «Продовжити».': 'Your code. Copy it, send it to the other person, then tap “Continue”.',
 };
 
-let LANG = ls.get('nashe-lang') === 'en' ? 'en' : 'uk';
+let LANG = ls.get('nashe-lang') ? (ls.get('nashe-lang') === 'en' ? 'en' : 'uk') : (/^(uk|ru|be)/i.test(((window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user) || {}).language_code || navigator.language || 'uk') ? 'uk' : 'en');
 const EMO_RE = /^((?:\p{Extended_Pictographic}|[#*0-9]️?⃣)[️‍\p{Extended_Pictographic}]*\s*)([\s\S]+)$/u;
 function trStr(v){
   const m = v.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2];
@@ -1303,6 +1306,7 @@ function setupScreen(){
   $('#main').innerHTML = `<div class="welcome">
     <section class="wl-hero">
       <div class="wl-blob b1"></div><div class="wl-blob b2"></div>
+      <div class="wl-lang"><button class="${LANG === 'uk' ? 'on' : ''}" data-act="lang" data-l="uk" aria-label="Українська">UA</button><button class="${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en" aria-label="English">EN</button></div>
       <div class="wl-brand">${ic ? `<img class="wl-icon" src="${ic}" alt="">` : ''}<h1>НАШЕ</h1></div>
       <p class="wl-tag">Маленький застосунок для вас двох</p>
       <div class="wl-feats">${feats.map(([e, t]) => `<span>${e} ${t}</span>`).join('')}</div>
@@ -1403,7 +1407,7 @@ const A = {
     if (first && meIdx === null) setMe(0);
     render(); syncPerson(); showNotes();
   },
-  lang(el){ LANG = el.dataset.l; ls.set('nashe-lang', LANG); try { inTG && tg.CloudStorage && tg.CloudStorage.setItem('lang', LANG); } catch (e) {} document.documentElement.lang = LANG; haptic(); render(); syncPerson(); },
+  lang(el){ LANG = el.dataset.l; ls.set('nashe-lang', LANG); try { inTG && tg.CloudStorage && tg.CloudStorage.setItem('lang', LANG); } catch (e) {} document.documentElement.lang = LANG; haptic(); if (REMOTE && !household) setupScreen(); else render(); syncPerson(); },
   home(){ try { tg.addToHomeScreen(); } catch (e) { toast('Відкрий ⋮ угорі → «Add to Home Screen»'); } },
   cal(el){ const v = Number(el.dataset.v); ui.cal = v === 0 ? 0 : ui.cal + v; haptic(); render(); },
   day(el){ openDay(el.dataset.d); },
@@ -1487,7 +1491,7 @@ const cloudGet = k => new Promise(res => { try { tg.CloudStorage.getItem(k, (err
 async function start(){
   if (!REMOTE) return load();
   if (inTG && tg.CloudStorage) {
-    if (!ls.get('nashe-lang')) { const lg = await cloudGet('lang'); if (lg === 'en') { LANG = 'en'; ls.set('nashe-lang', 'en'); } }
+    if (!ls.get('nashe-lang')) { const lg = await cloudGet('lang'); if (lg === 'en' || lg === 'uk') { LANG = lg; ls.set('nashe-lang', lg); document.documentElement.lang = LANG; } }
     if (!household) { household = await cloudGet('household'); if (household) ls.set('nashe-household', household); }
     if (meIdx === null) { const m = await cloudGet('me'); if (m !== '') setMe(Number(m)); }
   }
