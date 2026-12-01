@@ -138,6 +138,13 @@ body.sheet-open #sheet{transform:none}
 .mrow .ml{flex:1}
 .mrow .mdel{width:40px;height:40px;border-radius:50%;color:var(--hint);font-size:16px}
 .tmdb{margin:14px 8px 0;text-align:center;font-size:11px;color:var(--hint)}
+.notif{margin-top:14px;padding:14px;border-radius:18px;background:var(--card)}
+.notif h3{margin:0 0 8px;font-size:15px;font-weight:900}
+.tgl{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;text-align:left;font-size:14px;font-weight:600}
+.tgl i{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:var(--sep);transition:background .2s}
+.tgl i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.tgl.on i{background:var(--acc-grad,var(--acc))}
+.tgl.on i::after{transform:translateX(18px)}
 .langsw{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px;font-size:18px}
 .langsw button{height:32px;padding:0 14px;border-radius:16px;border:1px solid var(--sep);background:var(--card);font-size:13px;font-weight:800;color:var(--hint)}
 .langsw button.on{border-color:var(--acc);color:var(--acc-t);background:var(--acc-soft)}
@@ -220,8 +227,9 @@ body.sheet-open #sheet{transform:none}
 .wl-blob{position:absolute;border-radius:50%;background:rgba(255,255,255,.14)}
 .wl-blob.b1{width:260px;height:260px;right:-90px;top:-110px}.wl-blob.b2{width:180px;height:180px;left:-70px;bottom:-90px}
 .wl-icon{position:relative;width:72px;height:72px;border-radius:20px;box-shadow:0 12px 26px -12px rgba(80,0,30,.6)}
-.wl-hero h1{position:relative;margin:16px 0 0;font-size:52px;font-weight:900;line-height:1;letter-spacing:-.02em}
-.wl-tag{position:relative;margin:8px 0 0;font-size:18px;font-weight:700}
+.wl-brand{position:relative;display:flex;align-items:center;gap:14px}
+.wl-hero h1{margin:0;font-size:46px;font-weight:900;line-height:1;letter-spacing:.01em}
+.wl-tag{position:relative;margin:14px 0 0;font-size:18px;font-weight:700}
 .wl-feats{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
 .wl-feats span{padding:6px 11px;border-radius:16px;background:rgba(255,255,255,.2);font-size:13px;font-weight:800}
 .wl-card{padding:18px 16px;border-radius:22px;background:var(--card)}
@@ -260,6 +268,7 @@ body.sheet-open #sheet{transform:none}
 /* ===================== НАЛАШТУВАННЯ / CONFIG ===================== */
 const CONFIG = {
   SUPABASE_URL: 'https://qujwakqopxwddkvcdeqx.supabase.co',        // e.g. 'https://abcdefgh.supabase.co'
+  BOT_LINK: 'https://t.me/nashe_couple_bot',
   TMDB_KEY: '3eb939c15d4084accbb122585ae00ec4',            // TMDB API key (v3) — posters for movies
   SUPABASE_ANON_KEY: 'sb_publishable_et9zJaS3KTS7yaqsU8t9jQ_XXbYMV_l',   // the "anon public" / publishable API key
   // Defaults, used only to prefill «Налаштування пари» for an existing household:
@@ -376,7 +385,7 @@ const EN = {
   'Покупки': 'Shopping', 'Справи': 'Chores', 'Вішлисти': 'Wishlists', 'Ми': 'Us', 'Кіно': 'Movies', 'Заклади': 'Places',
   'Подорожі': 'Trips', 'Враження': 'Experiences', 'Побут': 'Home', 'Плани': 'Plans', 'Наше': 'Nashe',
   'Продукти': 'Groceries', 'Для дому': 'Household', '🥦 Продукти': '🥦 Groceries', '🧴 Для дому': '🧴 Household',
-  'Оновити': 'Refresh', 'Маленький застосунок для вас двох': 'A little app for the two of you', 'Як почати': 'How to start',
+  'Оновити': 'Refresh', '🔔 Сповіщення в Telegram': '🔔 Telegram notifications', '💌 Одразу, коли мені залишають записку': '💌 Right away when I get a note', '🌙 Дайджест змін половинки о 20:00': '🌙 Digest of my partner’s changes at 8 pm', 'НАШЕ': 'NASHE', '📨 Надіслати в Telegram': '📨 Send via Telegram', 'Маленький застосунок для вас двох': 'A little app for the two of you', 'Як почати': 'How to start',
   'Один із вас створює код пари': 'One of you creates a couple code', 'Надсилає його своїй половинці': 'Sends it to their partner',
   'Вона вводить той самий код — і у вас спільні списки': 'They enter the same code, and your lists are shared', '✨ Ми тут уперше — створити код': '✨ We’re new here — create a code',
   'У мене вже є код': 'I already have a code', 'Ваші дані бачите лише ви двоє — за кодом пари.': 'Only the two of you see your data, via your couple code.',
@@ -631,12 +640,15 @@ async function upsert(section, match, title, data){
   else await addItem({section, title, data});
 }
 function touch(list){ save(() => upsert('meta', i => i.data.list === list, list, {list, at: new Date().toISOString(), by: meName()})); }
+const myTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Warsaw'; } catch (e) { return 'Europe/Warsaw'; } };
 function syncPerson(){
   if (!inTG || meIdx === null || !tgUser) return;
-  const p = personOf(meIdx), photo = tgUser.photo_url || '';
-  if (p && p.data.photo === photo && p.data.tg === tgUser.id) return;
-  save(() => upsert('person', i => i.data.owner === meIdx, NM(meIdx), {owner: meIdx, photo, tg: tgUser.id}));
+  const p = personOf(meIdx), photo = tgUser.photo_url || '', tz = myTz();
+  if (p && p.data.photo === photo && p.data.tg === tgUser.id && p.data.tz === tz && p.data.lang === LANG) return;
+  const data = Object.assign({}, p ? p.data : {}, {owner: meIdx, photo, tg: tgUser.id, tz, lang: LANG});
+  save(() => upsert('person', i => i.data.owner === meIdx, NM(meIdx), data));
 }
+function notifyPrefs(){ const p = meIdx === null ? null : personOf(meIdx), d = p ? p.data : {}; return {notes: d.notifyNotes !== false, digest: d.digest !== false}; }
 
 /* ---------- small UI builders ---------- */
 const chips = (path, opts, cur) => '<div class="chips">' + opts.map(o => {
@@ -785,6 +797,9 @@ const VIEWS = {
         <div class="events">${up.map(evRow).join('') || '<div class="empty">Поки нічого найближчим часом</div>'}</div>
         ${notes.length ? `<div class="sechead"><span>Записки</span></div><div class="stickers">${notes.map(n => `<div class="stk c-${esc(n.data.color || 'yellow')}">${U(n.title)}<small>— ${esc(NM(n.data.from))} · ${esc(ago(n.created_at))}</small></div>`).join('')}</div>` : ''}
         ${homeStatus === 'missing' || homeStatus === 'unknown' ? '<button class="btn ghost wide homebtn" data-act="home">📱 Додати «Наше» на головний екран</button>' : ''}
+        ${meIdx !== null ? (() => { const np = notifyPrefs(); return `<section class="notif"><h3>🔔 Сповіщення в Telegram</h3>
+          <button class="tgl ${np.notes ? 'on' : ''}" data-act="notif" data-k="notifyNotes" role="switch" aria-checked="${np.notes}"><span>💌 Одразу, коли мені залишають записку</span><i></i></button>
+          <button class="tgl ${np.digest ? 'on' : ''}" data-act="notif" data-k="digest" role="switch" aria-checked="${np.digest}"><span>🌙 Дайджест змін половинки о 20:00</span><i></i></button></section>`; })() : ''}
         <button class="btn ghost wide homebtn" data-act="couple-edit">⚙️ Налаштування пари</button>
         ${CONFIG.TMDB_KEY ? '<p class="tmdb">Постери й дані фільмів: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>' : ''}
         <div class="langsw"><span>🌐</span><button class="${LANG === 'uk' ? 'on' : ''}" data-act="lang" data-l="uk">Українська</button><button class="${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</button></div>
@@ -1288,8 +1303,7 @@ function setupScreen(){
   $('#main').innerHTML = `<div class="welcome">
     <section class="wl-hero">
       <div class="wl-blob b1"></div><div class="wl-blob b2"></div>
-      ${ic ? `<img class="wl-icon" src="${ic}" alt="">` : ''}
-      <h1>Наше</h1>
+      <div class="wl-brand">${ic ? `<img class="wl-icon" src="${ic}" alt="">` : ''}<h1>НАШЕ</h1></div>
       <p class="wl-tag">Маленький застосунок для вас двох</p>
       <div class="wl-feats">${feats.map(([e, t]) => `<span>${e} ${t}</span>`).join('')}</div>
     </section>
@@ -1369,6 +1383,15 @@ const A = {
     openMood();
   },
   'add-date'(){ openForm('date', null); },
+  async notif(el){
+    if (meIdx === null) return;
+    const k = el.dataset.k, p = personOf(meIdx), cur = p ? p.data[k] !== false : true, val = !cur;
+    if (val && inTG && tg.requestWriteAccess) { try { tg.requestWriteAccess(() => {}); } catch (e) {} }
+    const data = Object.assign({}, p ? p.data : {owner: meIdx}, {[k]: val});
+    if (inTG && tgUser) Object.assign(data, {tg: tgUser.id, tz: myTz(), lang: LANG});
+    haptic(); 
+    await save(async () => { await upsert('person', i => i.data.owner === meIdx, NM(meIdx), data); render(); });
+  },
   'couple-edit'(){ openSheet(`<h2>Налаштування пари</h2>${coupleForm('edit')}`); },
   async 'couple-save'(el){
     const n0 = $('#cp-n0').value.trim(), n1 = $('#cp-n1').value.trim(), t = $('#cp-t').value, w = $('#cp-w').value;
@@ -1380,7 +1403,7 @@ const A = {
     if (first && meIdx === null) setMe(0);
     render(); syncPerson(); showNotes();
   },
-  lang(el){ LANG = el.dataset.l; ls.set('nashe-lang', LANG); try { inTG && tg.CloudStorage && tg.CloudStorage.setItem('lang', LANG); } catch (e) {} document.documentElement.lang = LANG; haptic(); render(); },
+  lang(el){ LANG = el.dataset.l; ls.set('nashe-lang', LANG); try { inTG && tg.CloudStorage && tg.CloudStorage.setItem('lang', LANG); } catch (e) {} document.documentElement.lang = LANG; haptic(); render(); syncPerson(); },
   home(){ try { tg.addToHomeScreen(); } catch (e) { toast('Відкрий ⋮ угорі → «Add to Home Screen»'); } },
   cal(el){ const v = Number(el.dataset.v); ui.cal = v === 0 ? 0 : ui.cal + v; haptic(); render(); },
   day(el){ openDay(el.dataset.d); },
@@ -1395,8 +1418,13 @@ const A = {
   },
   iam(el){ setMe(Number(el.dataset.k)); closeSheet(); render(); syncPerson(); showNotes(); },
   as(el){ setMe(Number(el.dataset.k)); render(); showNotes(); },
-  'code-new'(){ const c = newCode(); $('#newcode').innerHTML = `<div class="wl-code"><p>Ваш код пари. Скопіюй і надішли своїй половинці, а потім натисни «Продовжити».</p><div class="code">${c}</div><div class="actions"><button class="btn ghost" data-act="code-copy" data-c="${c}">Скопіювати</button><button class="btn" data-act="code-use" data-c="${c}">Продовжити</button></div></div>`; const b0 = document.querySelector('.wl-main'); if (b0) b0.style.display = 'none'; },
+  'code-new'(){ const c = newCode(); $('#newcode').innerHTML = `<div class="wl-code"><p>Ваш код пари. Скопіюй і надішли своїй половинці, а потім натисни «Продовжити».</p><div class="code">${c}</div>${CONFIG.BOT_LINK ? `<button class="btn wide" style="margin-top:10px" data-act="code-share" data-c="${c}">📨 Надіслати в Telegram</button>` : ''}<div class="actions"><button class="btn ghost" data-act="code-copy" data-c="${c}">Скопіювати</button><button class="btn" data-act="code-use" data-c="${c}">Продовжити</button></div></div>`; const b0 = document.querySelector('.wl-main'); if (b0) b0.style.display = 'none'; },
   async 'code-copy'(el){ try { await navigator.clipboard.writeText(el.dataset.c); toast('Скопійовано'); } catch (err) { toast('Виділи код і скопіюй вручну'); } },
+  'code-share'(el){
+    const text = L(`Наш код пари для «Наше»: ${el.dataset.c}\nВідкрий бота, натисни «Відкрити» і введи код 💞`, `Our couple code for Nashe: ${el.dataset.c}\nOpen the bot, tap “Open” and enter the code 💞`);
+    const u = 'https://t.me/share/url?url=' + encodeURIComponent(CONFIG.BOT_LINK) + '&text=' + encodeURIComponent(text);
+    try { if (inTG && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, '_blank', 'noopener'); } catch (e) { window.open(u, '_blank', 'noopener'); }
+  },
   'code-use'(el){ setHousehold(el.dataset.c); },
   'code-join'(){ const c = $('#code-in').value.trim().toLowerCase(); if (c.replace(/-/g, '').length < 16) { toast('Код закороткий — перевір його'); return; } setHousehold(c); },
 };
