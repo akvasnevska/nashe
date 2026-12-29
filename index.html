@@ -175,6 +175,14 @@ body.sheet-open #sheet{transform:none}
 .cd .cm{position:absolute;right:4px;bottom:2px;font-size:10px;font-weight:900;color:var(--acc-t)}
 .cd.today{box-shadow:inset 0 0 0 2px var(--acc)}
 .cd.today .cn{color:var(--acc-t)}
+.chore-dot{position:absolute;bottom:3px;left:5px;width:5px;height:5px;border-radius:50%;background:var(--hint);opacity:.7}
+.cal-legend{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--hint)}
+.chore-dot.legend{position:static;display:inline-block}
+.chore-event{opacity:.78}
+.duo-caption{margin-top:5px;font-size:11px;color:var(--hint);font-weight:600}
+.ritual-history{margin-top:6px;font-size:12px;color:var(--hint)}
+.ritual-card .did{white-space:nowrap}
+.leisure-cats .chips{flex-wrap:wrap;overflow:visible}
 .hero{margin:10px 0 0;padding:20px 20px 18px;border-radius:24px;background:var(--acc-grad,var(--acc));color:var(--acc-ink)}
 .ph0{background:linear-gradient(135deg,#ffd23f,#ff7a59);color:#fff}
 .ph1{background:linear-gradient(135deg,#4cc9f0,#7b5cff);color:#fff}
@@ -293,6 +301,7 @@ const PAGES = {
   chores: {title: 'Справи',  emoji: '🧹', color: '#a8692a', grad: 'linear-gradient(125deg,#b8601d 0%,#e08a2a 55%,#f2b83a 100%)'},
   wish:   {title: 'Вішлисти', emoji: '🎁', color: '#e2552e', grad: 'linear-gradient(125deg,#f2522e 0%,#ff7e3a 55%,#ffb238 100%)'},
   us:     {title: 'Ми',      emoji: '💞', color: '#f23a7d', grad: 'linear-gradient(125deg,#ff3d81 0%,#ff6a5c 55%,#ff9a3c 100%)'},
+  rituals: {title: 'Ритуали', emoji: '♡', color: '#a469a9', grad: 'linear-gradient(125deg,#8050a0 0%,#b86ea9 55%,#e69a9b 100%)'},
   leisure: {title: 'Дозвілля', emoji: '🎲', color: '#12827b', grad: 'linear-gradient(125deg,#0b7f77 0%,#16a89a 55%,#4fd0b8 100%)'},
   movies: {title: 'Кіно',    emoji: '🎬', color: '#2d6cd2', grad: 'linear-gradient(125deg,#2a5fd0 0%,#3d8af0 55%,#3fc3ec 100%)'},
   places: {title: 'Заклади', emoji: '📍', color: '#12827b', grad: 'linear-gradient(125deg,#0b7f77 0%,#16a89a 55%,#4fd0b8 100%)'},
@@ -304,7 +313,7 @@ const TABS = [
   {id: 'wish', label: 'Вішлисти', pages: ['wish'], svg: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M3 9h18M12 9c-2-4-6-4-6-1.5S12 9 12 9zm0 0c2-4 6-4 6-1.5S12 9 12 9z"/>'},
   {id: 'us', label: 'Ми', pages: ['us'], svg: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="currentColor"/>'},
   {id: 'leisure', label: 'Дозвілля', pages: ['leisure'], svg: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>'},
-  {id: 'plans', label: 'Плани', pages: ['trips'], svg: '<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>'},
+  {id: 'rituals', label: 'Ритуали', pages: ['rituals'], svg: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
 ];
 
 /* ---------- dictionaries ---------- */
@@ -324,17 +333,23 @@ const DREAM_STATUS = [['dream','Мрія'],['plan','Плануємо']];
 const SHOP_LISTS = [['grocery','🥦 Продукти'],['home','🧴 Для дому']];
 const MOOD_SET = [['🫂','Обіймів'],['🌿','Спокою'],['💬','Поговорити'],['🤍','Підтримки'],['🫧','Особистого простору'],['🤝','Допомоги'],['🔥','Близькості'],['🎲','Розваг'],['☕','Часу разом'],['🌙','Відпочинку']];
 const moodSet = () => { const c = items.find(i => i.section === 'cfg' && i.title === 'needs'); return c && Array.isArray(c.data.list) && c.data.list.length ? c.data.list : MOOD_SET; };
-const LEISURE_CATS = [['','Усе','✨'],['movie','Кіно','🎬'],['place','Місця','📍'],['game','Ігри','🎲'],['exp','Активності','🎨']];
+const LEISURE_CATS = [['','Усе','✨'],['movie','Кіно','🎬'],['place','Місця','📍'],['game','Ігри','🎲'],['exp','Активності','🎨'],['trip','Подорожі','✈️'],['dream','Мрії','✨']];
 const GAME_TYPES = [['board','Настільна гра','🎲'],['video','Відеогра','🎮'],['other','Інше','🧩']];
 const WHERE = [['','Не вказано'],['home','Вдома'],['out','Назовні']];
 const ENERGY = [['','Не вказано'],['low','Спокійне'],['high','Активне']];
-const leisureKind = i => i.section === 'exp' && i.data.type === 'game' ? 'game' : i.section;
-const leisureItems = () => items.filter(i => ['movie','place','exp'].includes(i.section));
+const leisureKind = i => i.section === 'chore' && i.data.ritual ? 'ritual' : i.section === 'exp' && ['game','dream'].includes(i.data.type) ? i.data.type : i.section;
+const leisureItems = () => items.filter(i => ['movie','place','exp','trip'].includes(i.section));
 const availableLeisure = () => leisureItems().filter(i => !i.done || (i.section === 'place' && i.data.rate === 'up'));
-const leisureWhere = i => i.data.where || (leisureKind(i) === 'movie' || leisureKind(i) === 'game' ? 'home' : i.section === 'place' ? 'out' : '');
+const leisureWhere = i => i.data.where || (leisureKind(i) === 'movie' || leisureKind(i) === 'game' ? 'home' : ['place','trip'].includes(i.section) ? 'out' : '');
 const leisureEnergy = i => i.data.energy || (i.section === 'movie' || i.data.type === 'relax' || i.data.cat === 'food' ? 'low' : i.data.type === 'active' ? 'high' : '');
 const leisureTags = i => Array.isArray(i.data.needs) && i.data.needs.length ? i.data.needs : ['Часу разом', ...(leisureEnergy(i) === 'low' ? ['Спокою','Відпочинку'] : []), ...(leisureKind(i) === 'game' || i.data.cat === 'fun' || i.section === 'movie' ? ['Розваг'] : [])];
-const activeNeeds = k => { const d = (statusOf(k) || {}).data || {}; return Array.isArray(d.needs) && Date.now() - Date.parse(d.at) < 864e5 ? d : {}; };
+// The same morning boundary for both partners, including while travelling.
+function needDay(at=new Date()){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date(at)).map(p=>[p.type,p.value]));
+  const day=new Date(Date.UTC(+parts.year,+parts.month-1,+parts.day-(+parts.hour<8?1:0)));
+  return day.toISOString().slice(0,10);
+}
+const activeNeeds = (k,now=new Date()) => { const d = (statusOf(k) || {}).data || {}, at=Date.parse(d.at); return Array.isArray(d.needs) && Number.isFinite(at) && at<=+now && needDay(at)===needDay(now) ? d : {}; };
 const needsScore = i => { const tags = leisureTags(i); const counts = [0,1].map(k => (activeNeeds(k).needs || []).filter(n => tags.includes(n[1])).length); return Math.min(...counts)*3 + counts[0]+counts[1]; };
 
 const NOTE_COLORS = ['yellow', 'pink', 'mint', 'blue'];
@@ -398,6 +413,8 @@ function ago(iso){
   return nd(Math.round(s / 86400)) + L(' тому', ' ago');
 }
 const EN = {
+ 'Ритуали':'Rituals','ритуал':'ritual','Мрії':'Dreams','мрія':'dream','Про що мріємо':'What we dream of','Спільне дозвілля':'Time together','Час (необов’язково)':'Time (optional)','Коли ми востаннє…':'When did we last…','Коли востаннє (необов’язково)':'Last time (optional)','Напр.: були на побаченні':'E.g. had a date',
+
   'Дозвілля':'Leisure','Усе':'All','Місця':'Places','Ігри':'Games','Активності':'Activities','Хочемо':'Want to do','Вже зробили':'Done',
   'Обіймів':'A hug','Спокою':'Calm','Поговорити':'To talk','Підтримки':'Support','Особистого простору':'Personal space','Допомоги':'Help','Близькості':'Intimacy','Розваг':'Fun','Часу разом':'Time together','Відпочинку':'Rest',
   'Не вказано':'Not specified','Вдома':'At home','Назовні':'Out','Спокійне':'Relaxed','Активне':'Active','Байдуже':'Any','Настільна гра':'Board game','Відеогра':'Video game','гра':'game','Де?':'Where?','Енергія':'Energy','Підходить для потреб (необов’язково)':'Matches needs (optional)',
@@ -623,9 +640,9 @@ let items = [];
 let meIdx = ls.get('nashe-me') === null ? (REMOTE ? null : 0) : Number(ls.get('nashe-me'));
 const meName = () => meIdx === null ? (tgUser ? tgUser.first_name : '') : NM(meIdx);
 const ui = {
-  tab: ls.get('nashe-tab') === 'movies' || (ls.get('nashe-tab') === 'plans' && ['places','exps'].includes(ls.get('nashe-sub-plans'))) ? 'leisure' : TABS.some(s => s.id === ls.get('nashe-tab')) ? ls.get('nashe-tab') : 'us',
+  tab: ['movies','plans'].includes(ls.get('nashe-tab')) ? 'leisure' : TABS.some(s => s.id === ls.get('nashe-tab')) ? ls.get('nashe-tab') : 'us',
   sub: {home: ls.get('nashe-sub-home') || 'shop', plans: ['places', 'trips', 'exps'].includes(ls.get('nashe-sub-plans')) ? ls.get('nashe-sub-plans') : 'places'},
-  leisure: {q: '', cat: '', done: false, format: '', genre: '', placecat: '', type: ''},
+  leisure: {q: '', cat: '', done: false, format: '', genre: '', placecat: '', type: '', triptype:'', planning:''},
   movies: {q: '', format: '', genre: '', done: false},
   shop: {list: 'grocery'},
   wish: {owner: meIdx === 1 ? 0 : 1},
@@ -694,7 +711,7 @@ function anniv(dateStr){
   if (next < t) next = new Date(t.getFullYear() + 1, start.getMonth(), start.getDate());
   return {start, days, next, n: next.getFullYear() - start.getFullYear(), to: Math.round((next - t) / 864e5)};
 }
-const DATE_TYPES = [['bday','День народження','🎂'],['holiday','Свято','🎄'],['anniv','Річниця','💍'],['trip','Подорож','✈️'],['other','Інше','⭐']];
+const DATE_TYPES = [['bday','День народження','🎂'],['holiday','Свято','🎄'],['anniv','Річниця','💍'],['trip','Подорож','✈️'],['leisure','Спільне дозвілля','🎲'],['other','Інше','⭐']];
 function nextOcc(dateStr, yearly){
   const d = parseD(dateStr), t = today0();
   if (!yearly) return d;
@@ -730,9 +747,27 @@ function eventsOn(day){
     const age = d.type === 'bday' && yearly ? s0.getFullYear() - st.getFullYear() : 0;
     const range = dur ? fmtRange(s0, e0) + ' · ' + nd(dur + 1) : '';
     out.push({id: i.id, u: 1, e: ico(DATE_TYPES, d.type) || '⭐', t: i.title, cont, start: s0,
-      s: [range, age > 0 && age < 130 ? L(`виповниться ${age}`, `turns ${age}`) : '', yearly ? '' : (dur ? '' : L('один раз', 'one-time'))].filter(Boolean).join(' · ')});
+      s: [d.time||'', range, age > 0 && age < 130 ? L(`виповниться ${age}`, `turns ${age}`) : '', yearly ? '' : (dur ? '' : L('один раз', 'one-time'))].filter(Boolean).join(' · ')});
   }
   return out;
+}
+// Household chores are calendar hints, not manually scheduled events.
+function choreEventsOn(day){
+  const ds=dstr(day), t=today0(), today=dstr(t), res=[];
+  for(const i of of('chore').filter(i=>!i.data.ritual)){
+    const d=i.data, every=Number(d.every)||0;
+    const history=Array.isArray(d.history)?d.history:[];
+    const did=d.last===ds || history.some(h=>h.d===ds);
+    let due=false;
+    if(!did && every>0 && ds>=today){
+      const next=d.last ? addDays(parseD(d.last),every) : t;
+      const anchor=next<t?t:next;
+      const delta=Math.round((day-anchor)/864e5);
+      due=delta>=0 && delta%every===0;
+    }
+    if(did||due)res.push({id:i.id,u:1,e:esc(d.emoji||'🧹'),t:i.title,s:did?L('Побут · зроблено','Household · done'):L('Побут · орієнтовно','Household · suggested'),chore:true});
+  }
+  return res;
 }
 function upcoming(count){
   const res = [], t = today0();
@@ -756,17 +791,17 @@ function calendar(){
   for (let k = 0; k < lead; k++) cells += '<div class="cd blank"></div>';
   for (let d = 1; d <= days; d++) {
     const day = new Date(y, mo, d), ev = eventsOn(day), isT = dstr(day) === dstr(t);
-    const main = ev.filter(v => !v.cont), rng = ev.length && !main.length;
-    cells += `<button class="cd ${main.length ? 'has' : ''} ${rng ? 'rng' : ''} ${isT ? 'today' : ''} ${day < t ? 'past' : ''}" data-act="day" data-d="${dstr(day)}"><span class="cn">${d}</span>${main.length ? `<span class="ce">${main[0].e}</span>${ev.length > 1 ? `<span class="cm">+${ev.length - 1}</span>` : ''}` : ''}</button>`;
+    const main = ev.filter(v => !v.cont), rng = ev.length && !main.length, chores=choreEventsOn(day);
+    cells += `<button class="cd ${main.length ? 'has' : ''} ${rng ? 'rng' : ''} ${isT ? 'today' : ''} ${day < t ? 'past' : ''}" data-act="day" data-d="${dstr(day)}"><span class="cn">${d}</span>${main.length ? `<span class="ce">${main[0].e}</span>${ev.length > 1 ? `<span class="cm">+${ev.length - 1}</span>` : ''}` : ''}${chores.length?`<span class="chore-dot" aria-label="${L('Побутові справи','Household tasks')}"></span>`:''}</button>`;
   }
   return `<section class="cal"><div class="calh"><button data-act="cal" data-v="-1" aria-label="Попередній місяць">‹</button>
     <button class="calt" data-act="cal" data-v="0">${(LANG === 'en' ? MONTHS_EN : MONTHS)[mo]} ${y}</button><button data-act="cal" data-v="1" aria-label="Наступний місяць">›</button></div>
-    <div class="calw">${(LANG === 'en' ? ['Mo','Tu','We','Th','Fr','Sa','Su'] : ['Пн','Вт','Ср','Чт','Пт','Сб','Нд']).map(w => `<span>${w}</span>`).join('')}</div><div class="calg">${cells}</div></section>`;
+    <div class="calw">${(LANG === 'en' ? ['Mo','Tu','We','Th','Fr','Sa','Su'] : ['Пн','Вт','Ср','Чт','Пт','Сб','Нд']).map(w => `<span>${w}</span>`).join('')}</div><div class="calg">${cells}</div><div class="cal-legend"><span class="chore-dot legend"></span>${L('Побутові справи','Household tasks')}</div></section>`;
 }
 function openDay(ds){
-  const day = parseD(ds), ev = eventsOn(day);
+  const day = parseD(ds), ev = [...eventsOn(day),...choreEventsOn(day)];
   if (!ev.length) { openForm('date', null, {date: ds}); return; }
-  openSheet(`<h2>${esc(fmtDate(day))}</h2><div class="events">${ev.map(v => `<div class="ev" ${v.id ? `data-edit="${v.id}"` : ''}><span class="ei">${v.e}</span><div class="et"><b>${v.u ? U(v.t) : esc(v.t)}</b>${esc(v.s || '')}</div>${v.id ? '<div class="ec">✎</div>' : ''}</div>`).join('')}</div>
+  openSheet(`<h2>${esc(fmtDate(day))}</h2><div class="events">${ev.map(v => `<div class="ev ${v.chore?'chore-event':''}" ${v.id ? `data-edit="${v.id}"` : ''}><span class="ei">${v.e}</span><div class="et"><b>${v.u ? U(v.t) : esc(v.t)}</b>${esc(v.s || '')}</div>${v.id ? '<div class="ec">✎</div>' : ''}</div>`).join('')}</div>
     <button class="btn ghost wide" style="margin-top:12px" data-act="day-add" data-d="${ds}">+ Додати дату на цей день</button>`);
 }
 function parts(dateStr){
@@ -796,22 +831,36 @@ function planView(section, key, TYPES, emo, emptyText){
 function leisureCTA(){ return `<button class="pick" data-act="leisure-pick"><span class="dice">🎲</span><span>${L('Що робимо разом?', 'What shall we do together?')}<small>${L('Обрати з ваших ідей', 'Pick from your ideas')}</small></span></button>`; }
 function leisureCard(i, interactive=true){
   const k = leisureKind(i), d = i.data, isM = k === 'movie';
-  const descriptor = k === 'movie' ? [lab(FORMATS,d.format), ...(d.genres||[])] : k === 'place' ? [lab(PLACE_CATS,d.cat),d.area] : k === 'game' ? [lab(GAME_TYPES,d.gameType)] : [lab(EXP_TYPES,d.type),lab(DREAM_STATUS,d.status),d.cost];
-  return `<div class="card" ${interactive?`data-edit="${esc(i.id)}"`:''}>${isM ? poster(d) : `<div class="badge">${ico(k==='place'?PLACE_CATS:k==='game'?GAME_TYPES:EXP_TYPES,k==='place'?d.cat:k==='game'?d.gameType:d.type)||ico(LEISURE_CATS,k)}</div>`}
+  const descriptor = k === 'movie' ? [lab(FORMATS,d.format), ...(d.genres||[])] : k === 'place' ? [lab(PLACE_CATS,d.cat),d.area] : k === 'game' ? [lab(GAME_TYPES,d.gameType)] : k==='trip'?[lab(TRIP_TYPES,d.type),lab(DREAM_STATUS,d.status||'dream'),d.when,d.cost]:k==='dream'?[lab(DREAM_STATUS,d.status||'dream'),d.cost]:[lab(EXP_TYPES,d.type),lab(DREAM_STATUS,d.status),d.cost];
+  return `<div class="card" ${interactive?`data-edit="${esc(i.id)}"`:''}>${isM ? poster(d) : `<div class="badge">${ico(k==='place'?PLACE_CATS:k==='game'?GAME_TYPES:k==='trip'?TRIP_TYPES:EXP_TYPES,k==='place'?d.cat:k==='game'?d.gameType:d.type)||ico(LEISURE_CATS,k)}</div>`}
     <div class="cbody"><div class="ctitle">${U(i.title)}${isM&&d.year?` <span class="meta">${esc(d.year)}</span>`:''}</div><div class="meta">${esc(descriptor.filter(Boolean).map(TT).join(' · '))}</div>
     ${d.note?`<div class="note">${U(d.note)}</div>`:''}<div class="links">${linkBtn(i.url,isM?'IMDb':k==='place'?'Карта':undefined)}</div>
+    ${interactive&&!i.done?`<button class="lnk" data-act="leisure-plan" data-id="${esc(i.id)}">📅 ${L('Запланувати','Plan')}</button>`:''}
+    ${of('date').filter(x=>x.data.leisureId===i.id&&x.data.date>=todayStr()).sort((a,b)=>a.data.date.localeCompare(b.data.date)).slice(0,1).map(x=>`<div class="meta">📅 ${esc(fmtDate(parseD(x.data.date)))} ${esc(x.data.time||'')}</div>`).join('')}
     ${interactive&&k==='place'&&i.done?`<div class="rate"><button class="${d.rate==='up'?'on':''}" data-act="rate" data-id="${esc(i.id)}" data-r="up">👍 Ще раз</button><button class="${d.rate==='down'?'on':''}" data-act="rate" data-id="${esc(i.id)}" data-r="down">👎 Не наше</button></div>`:''}</div>
     ${interactive?`<button class="check ${i.done?'on':''}" data-act="toggle" data-id="${esc(i.id)}" aria-label="${L('Виконано','Done')}">✓</button>`:''}</div>`;
 }
 const VIEWS = {
+  rituals:{
+    controls(){return `<div class="sechead"><span>${L('Коли ми востаннє…','When did we last…')}</span><button data-act="ritual-add">+ ${L('Додати','Add')}</button></div><p class="meta">${L('Ваші маленькі традиції. Відмічайте моменти, до яких хочеться повертатися.','Your little traditions. Mark moments you want to return to.')}</p>`;},
+    list(){const xs=of('chore').filter(i=>i.data.ritual);
+      if(!xs.length)return empty('♡',L('Додайте щось своє: були на побаченні, дарували квіти, снідали разом…','Add your own: had a date, gave flowers, had breakfast together…'));
+      return xs.map(i=>{const d=i.data, history=(d.history||[]).filter(h=>h.d).slice(0,3);
+        return `<div class="card ritual-card" data-edit="${esc(i.id)}"><div class="badge">${esc(d.emoji||'♡')}</div>
+          <div class="cbody"><div class="ctitle">${U(i.title)}</div><div class="meta">${d.last?esc(daysAgo(d.last)):L('Ще не відмічали','Not marked yet')}</div>
+          ${d.last?`<div class="ritual-history">${esc(fmtDate(parseD(d.last)))}</div>`:''}
+          ${history.length>1?`<div class="ritual-history">${L('Попередні: ','Previous: ')}${history.slice(1).map(h=>esc(fmtDate(parseD(h.d)))).join(' · ')}</div>`:''}</div>
+          <button class="did" data-act="ritual-mark" data-id="${esc(i.id)}" ${d.last===todayStr()?'disabled':''}>${d.last===todayStr()?L('✓ Сьогодні','✓ Today'):L('Відмітити','Mark today')}</button></div>`;}).join('');
+    }
+  },
   leisure: {
     controls(){ const f=ui.leisure; return leisureCTA()+`<div class="sechead"><span>${L('Наші ідеї','Our ideas')}</span><button data-act="leisure-add">+ ${L('Додати','Add')}</button></div>`+
-      seg('leisure.done',[[false,'Хочемо'],[true,'Вже зробили']],f.done)+chips('leisure.cat',LEISURE_CATS,f.cat)+
+      seg('leisure.done',[[false,'Хочемо'],[true,'Вже зробили']],f.done)+'<div class="leisure-cats">'+chips('leisure.cat',LEISURE_CATS,f.cat)+'</div>'+
       `<input class="search" type="search" data-q="leisure" placeholder="${L('Пошук у ваших ідеях','Search your ideas')}" value="${esc(f.q)}">`+
-      (f.cat==='movie'?chips('leisure.format',FORMATS,f.format)+chips('leisure.genre',GENRES,f.genre):f.cat==='place'?chips('leisure.placecat',PLACE_CATS,f.placecat):f.cat==='exp'?chips('leisure.type',EXP_TYPES,f.type):''); },
+      (f.cat==='movie'?chips('leisure.format',FORMATS,f.format)+chips('leisure.genre',GENRES,f.genre):f.cat==='place'?chips('leisure.placecat',PLACE_CATS,f.placecat):f.cat==='exp'?chips('leisure.type',EXP_TYPES,f.type):f.cat==='trip'?chips('leisure.triptype',TRIP_TYPES,f.triptype):'')+(['trip','dream','exp'].includes(f.cat)?seg('leisure.planning',[['','Усе'],...DREAM_STATUS],f.planning):''); },
     list(){const f=ui.leisure;const xs=leisureItems().filter(i=>!!i.done===f.done && (!f.cat||leisureKind(i)===f.cat)&&matchQ(i,f.q)&&
       (f.cat!=='movie'||((!f.format||i.data.format===f.format)&&(!f.genre||(i.data.genres||[]).includes(f.genre))))&&
-      (f.cat!=='place'||!f.placecat||i.data.cat===f.placecat)&&(f.cat!=='exp'||!f.type||i.data.type===f.type));
+      (f.cat!=='place'||!f.placecat||i.data.cat===f.placecat)&&(f.cat!=='exp'||!f.type||i.data.type===f.type)&&(f.cat!=='trip'||!f.triptype||i.data.type===f.triptype)&&(!['trip','dream','exp'].includes(f.cat)||!f.planning||(i.data.status||'dream')===f.planning));
       return xs.map(i=>leisureCard(i)).join('') || empty('🎲',L('Тут поки немає ідей. Додайте нову або змініть фільтри.','No ideas here yet. Add one or change filters.')); }
   },
 
@@ -819,11 +868,11 @@ const VIEWS = {
     controls(){
       const other = meIdx === null ? 1 : 1 - meIdx;
       const P = k => { const d = activeNeeds(k), mine = k === meIdx, ns = d.needs || [];
-        return {d, mine, act: mine ? 'data-act="mood"' : '', em: esc(ns[0]?.[0] || '💭'), lbl: ns.length ? ns.map(([e,l]) => esc(e+' '+TT(l))).join('<br>') : esc(mine ? L('Чого хочеться?', 'What do you need?') : L('Без побажань', 'No needs shared')),
+        return {d, mine, act: mine ? 'data-act="mood"' : '', em: esc(ns[0]?.[0] || '💭'), lbl: ns.length ? ns.map(([e,l]) => esc(e+' '+TT(l))).join('<br>') : esc(mine ? L('Обрати потреби', 'Choose needs') : L('Не вказано', 'Not shared')),
           txt: d.text ? U(d.text) : '', when: d.at ? esc(ago(d.at)) : mine ? L('натисни, щоб змінити', 'tap to change') : '', name: esc(NM(k))}; };
       const side = k => { const p = P(k); return `<button class="duo-p ${p.mine ? 'mine' : ''}" ${p.act}>
         <div class="duo-ph">${avatar(k, 'duo-ava')}<span class="duo-em">${p.em}</span></div>
-        <div class="duo-n">${p.name}${p.mine ? L(' · ти', ' · you') : ''}</div><div class="duo-l">${p.lbl}</div>
+        <div class="duo-n">${p.name}${p.mine ? L(' · ти', ' · you') : ''}</div><div class="duo-caption">${p.mine?L('Мені зараз хочеться','Right now I need'):L('Зараз хочеться','Right now they need')}</div><div class="duo-l">${p.lbl}</div>
         ${p.txt ? `<div class="duo-t">${p.txt}</div>` : ''}<div class="duo-w">${p.when}</div></button>`; };
       const T = anniv(SINCE());
       const top = `<section class="duo"><div class="duo-people">${side(0)}<div class="duo-mid">♥</div>${side(1)}</div>
@@ -873,7 +922,7 @@ const VIEWS = {
   chores: {
     controls(){ return ''; },
     list(){
-      const xs = of('chore').map(i => { const ev = Number(i.data.every) || 0, el = i.data.last ? dayDiff(i.data.last) : null;
+      const xs = of('chore').filter(i=>!i.data.ritual).map(i => { const ev = Number(i.data.every) || 0, el = i.data.last ? dayDiff(i.data.last) : null;
         return {i, ev, el, score: ev ? (el === null ? 99 : el / ev) : -1}; }).sort((a, b) => b.score - a.score);
       return xs.map(({i, ev, el}) => { const d = i.data, over = ev && el !== null && el > ev;
         const due = !ev ? '' : el === null ? L('Ще не робили', 'Not done yet') : el > ev ? L('Прострочено на ', 'Overdue by ') + nd(el - ev) : el === ev ? L('Пора сьогодні', 'Due today') : L('Наступний раз через ', 'Next time in ') + nd(ev - el);
@@ -978,6 +1027,7 @@ const FORMS = {
     {k: 'type', label: 'Тип', type: 'one', opts: DATE_TYPES, d: 1, def: 'bday'},
     {k: 'date', label: 'Дата (для днів народження — з роком, щоб бачити вік)', type: 'date', d: 1, req: true},
     {k: 'end', label: 'До (необов’язково — для подорожей, відпусток)', type: 'date', d: 1},
+    {k:'time',label:'Час (необов’язково)',type:'time',d:1},
     {k: 'yearly', label: 'Повторюється', type: 'one', opts: [[1, 'Щороку'], [0, 'Один раз']], d: 1, def: 1},
   ]},
   trip: {title: 'подорож', section: 'trip', fields: [
@@ -1002,12 +1052,21 @@ FORMS.game = {title:'гра',section:'exp',fields:[
   {k:'title',label:'Назва',req:true},{k:'gameType',label:'Тип',type:'one',opts:GAME_TYPES,d:1,def:'board'},
   {k:'url',label:'Посилання',type:'url'},{k:'note',label:'Нотатка',type:'area',d:1}
 ]};
-for(const k of ['movie','place','exp','game']) FORMS[k].fields.push(
+FORMS.dream={title:'мрія',section:'exp',fields:[
+  {k:'title',label:'Про що мріємо',req:true},{k:'status',label:'Статус',type:'one',opts:DREAM_STATUS,d:1,def:'dream'},
+  {k:'cost',label:'Бюджет (приблизно)',d:1},{k:'url',label:'Посилання',type:'url'},{k:'note',label:'Нотатки',type:'area',d:1}
+]};
+FORMS.ritual={title:'ритуал',section:'chore',fields:[
+  {k:'title',label:'Коли ми востаннє…',req:true,ph:'Напр.: були на побаченні'},
+  {k:'emoji',label:'Емодзі',d:1,def:'♡'},
+  {k:'last',label:'Коли востаннє (необов’язково)',type:'date',d:1}
+]};
+for(const k of ['movie','place','exp','game','trip','dream']) FORMS[k].fields.push(
   {k:'where',label:'Де?',type:'one',opts:WHERE,d:1,def:''},
   {k:'energy',label:'Енергія',type:'one',opts:ENERGY,d:1,def:''},
   {k:'needs',label:'Підходить для потреб (необов’язково)',type:'many',get opts(){return moodSet().map(n=>n[1]);},d:1}
 );
-const PAGE_FORM = {shop: 'shop', chores: 'chore', wish: 'wish', movies: 'movie', places: 'place', trips: 'trip', exps: 'exp'};
+const PAGE_FORM = {rituals:'ritual',shop: 'shop', chores: 'chore', wish: 'wish', movies: 'movie', places: 'place', trips: 'trip', exps: 'exp'};
 let form = null, moodForm = null, noteForm = null;
 
 function openForm(kind, item, defaults){
@@ -1018,14 +1077,14 @@ function openForm(kind, item, defaults){
     if (v === undefined || v === null) v = f.def !== undefined ? f.def : (f.type === 'many' ? [] : '');
     vals[f.k] = f.type === 'many' ? v.slice() : v;
   });
-  form = {kind, id: item ? item.id : null, vals, extra: item ? Object.assign({}, item.data) : {}, armed: false};
+  form = {kind, id: item ? item.id : null, vals, extra: item ? Object.assign({}, item.data) : (defaults?.leisureId?{leisureId:defaults.leisureId}:{}), armed: false};
   const fieldHtml = f => {
     const v = vals[f.k];
     let inner;
     if (f.type === 'one') inner = '<div class="chips">' + f.opts.map(o => `<button type="button" class="chip ${String(v) === String(o[0]) ? 'on' : ''}" data-fk="${f.k}" data-val="${esc(o[0])}">${o[2] ? o[2] + ' ' : ''}${esc(o[1])}</button>`).join('') + '</div>';
     else if (f.type === 'many') inner = '<div class="chips">' + f.opts.map(o => `<button type="button" class="chip ${v.includes(o) ? 'on' : ''}" data-fm="${f.k}" data-val="${esc(o)}">${esc(o)}</button>`).join('') + '</div>';
     else if (f.type === 'area') inner = `<textarea id="f-${f.k}" placeholder="${esc(f.ph || '')}">${esc(v)}</textarea>`;
-    else inner = `<input id="f-${f.k}" type="${f.type === 'url' ? 'url' : f.type === 'date' ? 'date' : 'text'}" ${f.type === 'url' ? 'inputmode="url"' : ''} ${f.im ? `inputmode="${f.im}"` : ''} placeholder="${esc(f.ph || '')}" value="${esc(v)}" autocomplete="off">`;
+    else inner = `<input id="f-${f.k}" type="${f.type === 'url' ? 'url' : ['date','time'].includes(f.type) ? f.type : 'text'}" ${f.type === 'url' ? 'inputmode="url"' : ''} ${f.im ? `inputmode="${f.im}"` : ''} placeholder="${esc(f.ph || '')}" value="${esc(v)}" autocomplete="off">`;
     const extra = f.k === 'image' ? `<img class="prev" id="img-prev" alt="" ${safeUrl(v) ? `src="${esc(v)}"` : 'hidden'}>` : '';
     return `<div class="field"><label for="f-${f.k}">${esc(f.label)}</label>${inner}${extra}${f.hook ? '<div class="hintline" id="hint-' + f.k + '"></div>' : ''}</div>`;
   };
@@ -1190,12 +1249,19 @@ async function submitForm(){
   }
   if (form.kind === 'date' && data.end && data.end < data.date) { toast('Дата «До» має бути пізніше за початок'); return; }
   if (top.url && !safeUrl(top.url)) top.url = /^[\w-]+\.[\w.-]+/.test(top.url) ? 'https://' + top.url : '';
-  if (form.kind === 'game') data.type = 'game';
+  if (['game','dream'].includes(form.kind)) data.type = form.kind;
+  if(form.kind==='ritual'){
+    if(data.last && data.last>todayStr()){toast(L('Дата не може бути в майбутньому','Date cannot be in the future'));return;}
+    data.ritual=true;data.every=0;data.emoji=(data.emoji||'♡').slice(0,16);
+    if(data.last && !(data.history||[]).some(h=>h.d===data.last))data.history=[{d:data.last,by:meName()},...(data.history||[])].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,30);
+  }
   top.data = data;
   const id = form.id, kind = form.kind;
   closeSheet(); haptic('ok');
   if (id) { const it = byId(id); Object.assign(it, top); render(); await save(() => api.update(id, top)); }
-  else await save(async () => { await addItem(Object.assign({section: F.section}, top)); render(); }, 'Додано ✓');
+  else await save(async () => { await addItem(Object.assign({section: F.section}, top)); 
+    if(kind==='date'&&data.leisureId){const d=parseD(data.date),t=today0();ui.tab='us';ls.set('nashe-tab','us');ui.cal=(d.getFullYear()-t.getFullYear())*12+d.getMonth()-t.getMonth();}
+    render(); }, kind==='date'&&data.leisureId?L('Додано до календаря ✓','Added to calendar ✓'):'Додано ✓');
   if (kind === 'shop') touch(data.list);
 }
 
@@ -1204,7 +1270,7 @@ function openMood(){
   const d=activeNeeds(meIdx), selected=(d.needs||[]).map(n=>n.slice());
   moodForm={selected};
   const choices=moodSet().concat(selected.filter(n=>!moodSet().some(m=>m[0]===n[0]&&m[1]===n[1])));
-  openSheet(`<h2>${L('Чого мені хочеться?', 'What do I need?')}</h2><p class="meta">${L('До трьох потреб. Зникнуть через 24 години.', 'Up to three needs. Expire after 24 hours.')}</p><div class="moods">${choices.map(([e,l])=>`<button class="mood ${selected.some(n=>n[0]===e&&n[1]===l)?'on':''}" data-act="mood-pick" data-e="${esc(e)}" data-l="${esc(l)}"><span>${esc(e)}</span>${esc(TT(l))}</button>`).join('')}</div>
+  openSheet(`<h2>${L('Чого мені хочеться?', 'What do I need?')}</h2><p class="meta">${L('До трьох потреб. Оновлюються щодня о 8:00 (час Варшави).', 'Up to three needs. Reset daily at 8 am (Warsaw time).')}</p><div class="moods">${choices.map(([e,l])=>`<button class="mood ${selected.some(n=>n[0]===e&&n[1]===l)?'on':''}" data-act="mood-pick" data-e="${esc(e)}" data-l="${esc(l)}"><span>${esc(e)}</span>${esc(TT(l))}</button>`).join('')}</div>
     <div class="field"><label for="mood-text">${L('Від себе (необов’язково)','In your own words (optional)')}</label><input id="mood-text" maxlength="80" value="${esc(d.text||'')}" autocomplete="off"></div>
     <button class="btn wide" data-act="mood-save">${L('Поділитися з партнером','Share with partner')}</button>
     <button class="btn ghost wide" data-act="mood-clear">${L('Скинути потреби','Clear needs')}</button>
@@ -1268,7 +1334,7 @@ function setMe(k){
 /* ---------- combined leisure picker ---------- */
 let leisurePick=null;
 function openLeisureAdd(){openSheet(`<h2>${L('Нова ідея','New idea')}</h2><div class="opts">${LEISURE_CATS.slice(1).map(([v,l,e])=>`<button class="opt" data-act="leisure-form" data-val="${v}"><span>${e}</span>${esc(TT(l))}</button>`).join('')}</div>`);}
-function leisurePool(p){return availableLeisure().filter(i=>(!p.cat||leisureKind(i)===p.cat)&&(!p.where||leisureWhere(i)===p.where)&&(!p.energy||leisureEnergy(i)===p.energy)&&(!p.format||i.data.format===p.format)&&(!p.genre||(i.data.genres||[]).includes(p.genre))&&(!p.placecat||i.data.cat===p.placecat));}
+function leisurePool(p){return availableLeisure().filter(i=>(p.cat?leisureKind(i)===p.cat:!['trip','dream'].includes(leisureKind(i)))&&(!p.where||leisureWhere(i)===p.where)&&(!p.energy||leisureEnergy(i)===p.energy)&&(!p.format||i.data.format===p.format)&&(!p.genre||(i.data.genres||[]).includes(p.genre))&&(!p.placecat||i.data.cat===p.placecat));}
 function openLeisurePicker(){leisurePick={cat:'',where:'',energy:'',format:'',genre:'',placecat:'',needs:true,last:null};drawLeisurePicker();}
 function drawLeisurePicker(){
  const p=leisurePick, fields=[['cat',L('Чого хочеться?','What are you in the mood for?'),LEISURE_CATS],['where',L('Де?','Where?'),[['','Байдуже'],...WHERE.slice(1)]],['energy',L('Скільки енергії?','Energy level'),[['','Байдуже'],...ENERGY.slice(1)]]];
@@ -1279,10 +1345,10 @@ function drawLeisurePicker(){
   ${fields.map(([k,l,opts])=>`<div class="field"><label>${l}</label><div class="chips">${opts.map(([v,t,e])=>`<button class="chip ${p[k]===v?'on':''}" data-act="leisure-filter" data-k="${k}" data-val="${esc(v)}">${e?e+' ':''}${esc(TT(t))}</button>`).join('')}</div></div>`).join('')}
   ${hasNeeds?`<button class="tgl ${p.needs?'on':''}" data-act="leisure-needs" role="switch" aria-checked="${p.needs}"><span>${L('Врахувати актуальні потреби','Consider current needs')}</span><i></i></button>`:''}
   <p class="meta">${L('Варіантів: ','Ideas: ')}${counts}</p><button class="btn wide" data-act="leisure-result" ${counts?'':'disabled'}>${L('Обрати для нас','Pick for us')}</button>
-  <button class="btn ghost wide" data-act="leisure-random" ${availableLeisure().length?'':'disabled'}>🎲 ${L('Повністю випадково','Completely random')}</button>`);
+  <button class="btn ghost wide" data-act="leisure-random" ${availableLeisure().some(i=>!['trip','dream'].includes(leisureKind(i)))?'':'disabled'}>🎲 ${L('Повністю випадково','Completely random')}</button>`);
 }
 function showLeisureResult(random=false){
- const p=leisurePick;let pool=random?availableLeisure():leisurePool(p);
+ const p=leisurePick;let pool=random?availableLeisure().filter(i=>!['trip','dream'].includes(leisureKind(i))):leisurePool(p);
  if(!pool.length){drawLeisurePicker();return;}
  if(pool.length>1)pool=pool.filter(i=>i.id!==p.last);
  if(!random&&p.needs){const best=Math.max(...pool.map(needsScore));pool=pool.filter(i=>needsScore(i)===best);}
@@ -1290,6 +1356,7 @@ function showLeisureResult(random=false){
  const tags=leisureTags(r), matched=[0,1].map(k=>({name:NM(k),list:(activeNeeds(k).needs||[]).filter(n=>tags.includes(n[1])).map(n=>n[1])})).filter(x=>x.list.length);
  openSheet(`<h2>${L('Ідея для вас двох','An idea for you two')}</h2>${leisureCard(r,false)}
  ${!random&&p.needs&&matched.length?`<div class="meta">${matched.map(x=>esc(x.name)+': '+esc(x.list.map(TT).join(', '))).join('<br>')}</div>`:''}
+ <button class="btn wide" data-act="leisure-plan" data-id="${esc(r.id)}">📅 ${L('Запланувати в календарі','Add to calendar')}</button>
  <div class="actions"><button class="btn ghost" data-act="leisure-again">🔁 ${L('Інша ідея','Another idea')}</button>${!r.done?`<button class="btn" data-act="pick-done" data-id="${esc(r.id)}">${L('Вже зробили','Done')}</button>`:''}</div>
  <button class="btn ghost wide" data-act="leisure-back">${L('Змінити параметри','Change filters')}</button>`);
 }
@@ -1453,6 +1520,17 @@ const A = {
   'pick-again'(){ if (pick) drawPicker(); },
   'pick-reset'(){ if (pick) { pick.step = 0; pick.ans = {}; drawPicker(); } },
   async 'pick-done'(el){ const it = byId(el.dataset.id); closeSheet(); it.done = true; render(); await save(() => api.update(it.id, {done: true}), 'Відмічено ✓'); if (it.section === 'place') openRate(it); },
+  'ritual-add'(){openForm('ritual',null);},
+  async 'ritual-mark'(el){
+    const it=byId(el.dataset.id);if(!it||!it.data.ritual||it.data.last===todayStr())return;
+    await A.did(el);
+  },
+  'leisure-plan'(el){
+    const it=byId(el.dataset.id); if(!it)return;
+    const planned=of('date').filter(i=>i.data.leisureId===it.id&&i.data.date>=todayStr()).sort((a,b)=>a.data.date.localeCompare(b.data.date))[0];
+    if(planned&&!it.done){openForm('date',planned);return;}
+    openForm('date',null,{title:it.title,date:todayStr(),type:leisureKind(it)==='trip'?'trip':'leisure',yearly:0,leisureId:it.id});
+  },
   'leisure-add'(){openLeisureAdd();},
   'leisure-form'(el){openForm(el.dataset.val,null);},
   'leisure-pick'(){openLeisurePicker();},
@@ -1562,6 +1640,8 @@ $('#refresh').addEventListener('click', () => { haptic(); load().then(() => toas
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!REMOTE || household)) load(true); });
 setInterval(() => { if (!document.hidden && REMOTE && household && !document.body.classList.contains('sheet-open')) load(true); }, 30000);
+let lastNeedDay=needDay();
+setInterval(()=>{const d=needDay();if(d!==lastNeedDay&&!document.hidden&&!document.body.classList.contains('sheet-open')){lastNeedDay=d;if(curPage()==='us'&&coupleCfg())render();}},30000);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
 new MutationObserver(() => applyAccent(PAGES[curPage()])).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 
